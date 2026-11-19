@@ -646,7 +646,8 @@ def load_paper_from_submission(
         export.add_issue(
             "error",
             "uncategorised",
-            "Accepted but no category rule matched; add a rule or fix the paper in EasyChair",
+            "Accepted but no category rule matched; add a rule, set its type in paper_type_overrides, "
+            "or fix the paper in EasyChair",
             paper_id=submission_id,
             track=track_name,
             form_fields=form_fields,

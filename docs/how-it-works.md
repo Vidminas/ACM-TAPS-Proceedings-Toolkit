@@ -26,7 +26,11 @@ EasyChair keeps deleted submissions in the export, with a tick in the `Deleted` 
 
 A submission is accepted if its `Decision` agrees with one of the `accepted_decisions`. The comparison ignores upper case and lower case.
 
-The paper type comes from the first `CategoryRule` that agrees with the submission. A rule agrees when its column contains one or more of the `contains` strings and all of the `contains_all` strings. The comparison ignores upper case and lower case.
+The paper type comes from the first `CategoryRule` that agrees with the submission. A rule agrees when its column contains one or more of the `contains` strings, all of the `contains_all` strings and none of the `contains_none` strings. The comparison ignores upper case and lower case.
+
+Use `contains_none` when one track has two paper types. For example, the CHIIR 2027 track "Workshops & Tutorials" contains the words of two rules. The tutorial rule has `contains_none=["workshop"]`, and the workshop rule has `contains_none=["tutorial"]`. Thus, no rule agrees with this track.
+
+`paper_type_overrides` gives the paper type of individual submissions, by submission number. The loader uses an override before the rules. Use the overrides when EasyChair has no field that shows the paper type.
 
 If an accepted paper agrees with no rule, the loader records the error `uncategorised`. That paper is not in the output files.
 

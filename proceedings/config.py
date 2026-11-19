@@ -22,7 +22,7 @@ Usage:
 
 import json
 from pathlib import Path
-from typing import List, Optional
+from typing import Dict, List, Optional
 
 from pydantic import BaseModel, Field, model_validator
 
@@ -49,11 +49,14 @@ class CategoryRule(BaseModel):
 
     ``field`` is an EasyChair Submissions column (case-insensitive), e.g.
     'form fields' or 'track name'. The rule matches when the column contains
-    ANY of ``contains`` and ALL of ``contains_all`` (case-insensitive).
+    ANY of ``contains``, ALL of ``contains_all`` and NONE of ``contains_none``
+    (case-insensitive). Use ``contains_none`` to keep a rule off a combined
+    track, e.g. a 'tutorial' rule off 'Workshops & Tutorials'.
     """
     field: str
     contains: List[str] = Field(default_factory=list)
     contains_all: List[str] = Field(default_factory=list)
+    contains_none: List[str] = Field(default_factory=list)
     paper_type: str
 
     @model_validator(mode="after")
@@ -66,6 +69,8 @@ class CategoryRule(BaseModel):
         value = (value or "").lower()
         if self.contains and not any(s.lower() in value for s in self.contains):
             return False
+        if any(s.lower() in value for s in self.contains_none):
+            return False
         return all(s.lower() in value for s in self.contains_all)
 
 
@@ -77,6 +82,12 @@ class ConferenceConfig(BaseModel):
                                           description="EasyChair decisions to include (case-insensitive)")
     paper_types: List[PaperType] = Field(..., min_length=1)
     category_rules: List[CategoryRule] = Field(..., min_length=1)
+    paper_type_overrides: Dict[int, str] = Field(
+        default_factory=dict,
+        description="Paper type for individual submissions, by EasyChair submission number. "
+                    "Checked before the rules; use it where EasyChair has no field that tells "
+                    "paper types apart (e.g. one track for workshops and tutorials).",
+    )
 
     @model_validator(mode="after")
     def rules_use_known_types(self):
@@ -84,6 +95,9 @@ class ConferenceConfig(BaseModel):
         unknown = sorted({r.paper_type for r in self.category_rules} - known)
         if unknown:
             raise ValueError(f"category_rules refer to undefined paper types: {unknown}")
+        unknown = sorted(set(self.paper_type_overrides.values()) - known)
+        if unknown:
+            raise ValueError(f"paper_type_overrides refer to undefined paper types: {unknown}")
         return self
 
     @property
@@ -109,9 +123,14 @@ class ConferenceConfig(BaseModel):
     def categorize(self, submission) -> Optional[str]:
         """
         Return the paper type for a submission row (dict-like with EasyChair
-        column names), or None when no rule matches.
+        column names): the override for its submission number if there is one,
+        else the first matching rule, else None.
         """
         lowered = {str(k).strip().lower(): v for k, v in dict(submission).items()}
+        # read_easychair has already made '#' an int
+        override = self.paper_type_overrides.get(lowered.get("#"))
+        if override:
+            return override
         for rule in self.category_rules:
             value = lowered.get(rule.field.strip().lower())
             if value is None or value != value:  # missing or NaN
