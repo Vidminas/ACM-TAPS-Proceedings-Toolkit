@@ -3,9 +3,10 @@
 import sys
 from pathlib import Path
 
-import pandas as pd
-
 sys.path.insert(0, str(Path(__file__).parent.parent))
+sys.path.insert(0, str(Path(__file__).parent / "fixtures"))
+
+from make_fixtures import author_row, write_export  # noqa: E402
 
 from proceedings import ConferenceConfig, check_xml_against_source, export_to_xml, load_easychair_data  # noqa: E402
 from proceedings.crosscheck import names_in_order  # noqa: E402
@@ -20,18 +21,13 @@ def test_names_in_order():
 
 
 def test_name_with_comma_passes_crosscheck(tmp_path):
-    submissions = pd.DataFrame([{"#": 1, "Track name": "CHIIR 2027 PC", "Title": "T",
-                                 "Authors": "Ann Lee, Martin King, Jr. and Bo Chen",
-                                 "Form fields": "(Category) Full Paper", "Decision": "accept"}])
-    authors = pd.DataFrame([
-        {"Submission #": 1, "First name": first, "Last name": last, "Email": email,
-         "Affiliation": "U", "Country": "UK", "Corresponding?": "✔" if first == "Ann" else ""}
-        for first, last, email in [("Ann", "Lee", "ann@x.org"), ("Bo", "Chen", "bo@x.org"),
-                                   ("Martin", "King, Jr.", "mk@x.org")]
-    ])
-    source = (tmp_path / "submission.csv", tmp_path / "author.csv")
-    submissions.to_csv(source[0], index=False)
-    authors.to_csv(source[1], index=False)
+    source = write_export(
+        tmp_path,
+        [{"#": 1, "Track name": "CHIIR 2027 PC", "Title": "T", "Authors": "Ann Lee, Martin King, Jr. and Bo Chen",
+          "Form fields": "(Category) Full Paper", "Decision": "accept"}],
+        [author_row(1), author_row(1, "Bo", "Chen", "bo@x.org", corresponding=False),
+         author_row(1, "Martin", "King, Jr.", "mk@x.org", corresponding=False)],
+    )
 
     export = load_easychair_data(source, CONFIG)
     out = tmp_path / "out.xml"

@@ -113,6 +113,44 @@ def taps_frame() -> pd.DataFrame:
     )
 
 
+def author_row(submission_id, first="Ann", last="Lee", email="ann@x.org", corresponding=True) -> dict:
+    """One Authors row (Excel column names) with invented defaults."""
+    return {"Submission #": submission_id, "First name": first, "Last name": last, "Email": email,
+            "Affiliation": "U", "Country": "UK", "Corresponding?": TICK if corresponding else ""}
+
+
+def write_export(out_dir, submissions, authors=None, fmt="csv"):
+    """
+    Write a small EasyChair export from row dicts and return its source: the
+    (submission.csv, author.csv) pair, or the .xlsx path when fmt="xlsx".
+    Without authors, each submission gets one author_row().
+    """
+    out = Path(out_dir)
+    out.mkdir(parents=True, exist_ok=True)
+    submissions_df = pd.DataFrame(submissions)
+    authors_df = pd.DataFrame(authors if authors is not None else [author_row(s["#"]) for s in submissions])
+    if fmt == "xlsx":
+        source = out / "export.xlsx"
+        with pd.ExcelWriter(source) as writer:
+            submissions_df.to_excel(writer, sheet_name="Submissions", index=False)
+            authors_df.to_excel(writer, sheet_name="Authors", index=False)
+        return source
+    source = (out / "submission.csv", out / "author.csv")
+    submissions_df.to_csv(source[0], index=False)
+    authors_df.to_csv(source[1], index=False)
+    return source
+
+
+def papers(export) -> dict:
+    """Exported papers by submission number."""
+    return {p.submission_id: p for t in export.tracks for p in t.papers}
+
+
+def issues(export, category) -> list:
+    """Validation issues of one category."""
+    return [i for i in export.validation_issues if i.category == category]
+
+
 def write_fixtures(out_dir) -> dict:
     """Write export.xlsx, submission.csv, author.csv and ExportMetadata.xlsx; return their paths."""
     out = Path(out_dir)

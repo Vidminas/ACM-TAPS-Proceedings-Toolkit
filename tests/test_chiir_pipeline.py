@@ -12,7 +12,7 @@ import pytest
 sys.path.insert(0, str(Path(__file__).parent.parent))
 sys.path.insert(0, str(Path(__file__).parent / "fixtures"))
 
-from make_fixtures import write_fixtures  # noqa: E402
+from make_fixtures import issues, papers, write_fixtures  # noqa: E402
 from proceedings import (  # noqa: E402
     ConferenceConfig,
     affiliation_detail_problems,
@@ -40,14 +40,6 @@ def xlsx_export(files):
 @pytest.fixture(scope="module")
 def csv_export(files):
     return load_easychair_data((files["submission_csv"], files["author_csv"]), CONFIG)
-
-
-def papers(export):
-    return {p.submission_id: p for t in export.tracks for p in t.papers}
-
-
-def issues(export, category):
-    return [i for i in export.validation_issues if i.category == category]
 
 
 def test_excel_and_csv_inputs_give_identical_models(xlsx_export, csv_export):

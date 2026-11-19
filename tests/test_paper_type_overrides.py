@@ -3,11 +3,13 @@
 import sys
 from pathlib import Path
 
-import pandas as pd
 import pytest
 from pydantic import ValidationError
 
 sys.path.insert(0, str(Path(__file__).parent.parent))
+sys.path.insert(0, str(Path(__file__).parent / "fixtures"))
+
+from make_fixtures import issues, papers, write_export  # noqa: E402
 
 from proceedings import CategoryRule, ConferenceConfig, check_xml_against_source, export_to_xml, load_easychair_data  # noqa: E402
 
@@ -23,38 +25,30 @@ def config(overrides=None):
                                             "paper_type_overrides": overrides or {}})
 
 
-def write_export(tmp_path):
-    submissions = pd.DataFrame([
+def combined_track_export(tmp_path):
+    return write_export(tmp_path, [
         {"#": sid, "Track name": track, "Title": f"Paper {sid}", "Authors": "Ann Lee", "Decision": "accept"}
         for sid, track in [(10, "Workshops & Tutorials"), (11, "Workshops & Tutorials"), (12, "Tutorials")]
     ])
-    authors = pd.DataFrame([
-        {"Submission #": sid, "First name": "Ann", "Last name": "Lee", "Email": "ann@x.org",
-         "Affiliation": "U", "Country": "UK", "Corresponding?": "✔"} for sid in (10, 11, 12)
-    ])
-    source = (tmp_path / "submission.csv", tmp_path / "author.csv")
-    submissions.to_csv(source[0], index=False)
-    authors.to_csv(source[1], index=False)
-    return source
 
 
 def types(export):
-    return {p.submission_id: p.paper_type for t in export.tracks for p in t.papers}
+    return {sid: p.paper_type for sid, p in papers(export).items()}
 
 
 def test_contains_none_keeps_rules_off_the_combined_track(tmp_path):
-    export = load_easychair_data(write_export(tmp_path), config())
+    export = load_easychair_data(combined_track_export(tmp_path), config())
     assert types(export) == {12: "Tutorial"}
-    assert sorted(i.paper_id for i in export.validation_issues if i.category == "uncategorised") == [10, 11]
+    assert sorted(i.paper_id for i in issues(export, "uncategorised")) == [10, 11]
 
 
 def test_overrides_assign_papers_in_the_combined_track(tmp_path):
-    source = write_export(tmp_path)
+    source = combined_track_export(tmp_path)
     cfg = config({10: "Workshop", 11: "Tutorial"})
     export = load_easychair_data(source, cfg)
     assert types(export) == {10: "Workshop", 11: "Tutorial", 12: "Tutorial"}
     assert [p.event_tracking_number for t in export.tracks for p in t.papers] == ["tp11", "tp12", "wk10"]
-    assert not [i for i in export.validation_issues if i.category == "uncategorised"]
+    assert not issues(export, "uncategorised")
 
     out = tmp_path / "out.xml"
     export_to_xml(export, str(out))
