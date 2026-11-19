@@ -24,7 +24,7 @@ from typing import Dict, List, Optional
 
 from .config import ConferenceConfig
 from .exporters import ERIGHTS_CSV_COLUMNS, clean_affiliation_string
-from .loader import Source, accepted_submissions, clean_text, read_easychair
+from .loader import Source, accepted_submissions, clean_text, drop_deleted, read_easychair
 
 
 def _norm(name: str) -> str:
@@ -63,6 +63,7 @@ def check_xml_against_source(
     """
     mapping = affiliation_mapping or {}
     submissions_df, authors_df = read_easychair(source)
+    submissions_df, _ = drop_deleted(submissions_df)
     accepted = accepted_submissions(submissions_df, config)
     accepted = accepted[accepted.apply(lambda row: config.categorize(row) is not None, axis=1)]
     if paper_ids is not None:

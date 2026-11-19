@@ -22,6 +22,8 @@ These values mark a corresponding author: `✔`, `yes`, `y`, `true`, `1` and `x`
 
 ## Accepted papers and paper types
 
+EasyChair keeps deleted submissions in the export, with a tick in the `Deleted` column. The loader and the cross-check remove these submissions first (`drop_deleted()`). The loader records how many it removed as the notice `deleted_submissions_skipped`.
+
 A submission is accepted if its `Decision` agrees with one of the `accepted_decisions`. The comparison ignores upper case and lower case.
 
 The paper type comes from the first `CategoryRule` that agrees with the submission. A rule agrees when its column contains one or more of the `contains` strings and all of the `contains_all` strings. The comparison ignores upper case and lower case.

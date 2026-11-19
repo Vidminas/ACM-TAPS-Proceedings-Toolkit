@@ -58,6 +58,7 @@ SUBMISSION_COLUMNS = {
     "decision": "Decision",
     "abstract": "Abstract",
     "approval date": "Approval date",
+    "deleted": "Deleted",
 }
 
 AUTHOR_COLUMNS = {
@@ -77,8 +78,12 @@ AUTHOR_COLUMNS = {
     "corresponding": "Corresponding?",
 }
 
-# Values EasyChair uses to mark a corresponding author
-CORRESPONDING_MARKS = {"✔", "✓", "yes", "y", "true", "1", "x"}
+# Values EasyChair uses to tick a box (corresponding author, deleted submission)
+TICK_MARKS = {"✔", "✓", "yes", "y", "true", "1", "x"}
+
+
+def is_ticked(value) -> bool:
+    return pd.notna(value) and str(value).strip().lower() in TICK_MARKS
 
 
 def clean_text(x) -> str:
@@ -167,6 +172,17 @@ def read_easychair(source: Source) -> Tuple[pd.DataFrame, pd.DataFrame]:
             authors_df[col] = ""
 
     return submissions_df.reset_index(drop=True), authors_df.reset_index(drop=True)
+
+
+def drop_deleted(submissions_df: pd.DataFrame) -> Tuple[pd.DataFrame, int]:
+    """
+    Remove the submissions that EasyChair keeps in the export with a tick in
+    'Deleted'. Returns the remaining rows and how many were removed.
+    """
+    if "Deleted" not in submissions_df.columns:
+        return submissions_df, 0
+    deleted = submissions_df["Deleted"].map(is_ticked)
+    return submissions_df[~deleted].reset_index(drop=True), int(deleted.sum())
 
 
 def load_affiliation_mapping(path: Union[str, Path]) -> Dict[str, str]:
@@ -310,10 +326,18 @@ def load_easychair_data(
 
     logger.info(f"Loading EasyChair export: {source}")
     submissions_df, authors_df = read_easychair(source)
+    submissions_df, deleted_count = drop_deleted(submissions_df)
 
     logger.info(
         f"Loaded {len(submissions_df)} submissions and {len(authors_df)} author records"
     )
+    if deleted_count:
+        logger.info(f"Skipped {deleted_count} deleted submission(s)")
+        export.add_issue(
+            "info",
+            "deleted_submissions_skipped",
+            f"Skipped {deleted_count} submission(s) marked as deleted in EasyChair",
+        )
 
     # Validate section_column if provided
     if section_column:
@@ -563,7 +587,7 @@ def build_author(
         affiliation=_optional_str(author_row.get("Affiliation")),
         country=_optional_str(author_row.get("Country")),
         web_page=_optional_str(author_row.get("Web page")),
-        is_corresponding=str(author_row.get("Corresponding?", "")).strip().lower() in CORRESPONDING_MARKS,
+        is_corresponding=is_ticked(author_row.get("Corresponding?")),
         person_id=int(person_id) if pd.notna(person_id) else None,
     )
     try:
