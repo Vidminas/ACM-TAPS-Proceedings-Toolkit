@@ -6,8 +6,8 @@ Command-line version of steps 3–7 of the runbook notebook
 (chiir2027_proceedings.ipynb). The notebook's last cell saves the settings as
 JSON for --config, so the same run can be repeated headlessly.
 
-Input is either the EasyChair Excel workbook (Data → Export → Excel) or the
-CSV pair (submission.csv author.csv).
+Input is either the EasyChair Excel workbook or the CSV pair (submission.csv
+author.csv). Both are in EasyChair at Conference → Conference data download.
 
 Usage:
     # eRights CSV files (one per paper type + combined) for upload

@@ -5,8 +5,10 @@ EasyChair Data Loader with Validation
 Loads an EasyChair export into validated Pydantic models. Two inputs are
 accepted and give identical results:
 
-- the Excel workbook (Data → Export → Excel) with 'Submissions' and 'Authors' sheets
-- the CSV pair (Submissions → Download): submission.csv + author.csv
+- the Excel workbook with 'Submissions' and 'Authors' sheets
+- the CSV pair: submission.csv + author.csv
+
+Both are in EasyChair at Conference → Conference data download.
 
 Usage:
     from proceedings.loader import load_easychair_data
