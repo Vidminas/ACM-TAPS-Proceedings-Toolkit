@@ -6,7 +6,7 @@ Headings, codes and order come from the conference config (paper types);
 types not in the config fall back to their name, ordered by paper count.
 
 Usage:
-    python papers_to_docx.py --config chiir2027.json --input_xml out.xml --output_docx papers.docx
+    python papers_to_docx.py --config conferences/chiir2027.json --input_xml out.xml --output_docx papers.docx
 """
 
 import argparse

@@ -3,27 +3,28 @@ EasyChair → ACM eRights CSV / ACM XML / lists / heading preview
 ================================================================
 
 Command-line version of steps 3–7 of the runbook notebook
-(chiir2027_proceedings.ipynb). The notebook's last cell saves the settings as
-JSON for --config, so the same run can be repeated headlessly.
+(chiir2027_proceedings.ipynb). It uses the same per-year settings file as the
+notebook (--config conferences/chiir2027.json), so the same run can be
+repeated headlessly.
 
 Input is either the EasyChair Excel workbook or the CSV pair (submission.csv
 author.csv). Both are in EasyChair at Conference → Conference data download.
 
 Usage:
     # eRights CSV files (one per paper type + combined) for upload
-    python easychair_export.py --config chiir2027.json --input submission.csv author.csv \\
+    python easychair_export.py --config conferences/chiir2027.json --input submission.csv author.csv \\
         --format csv --event_id 1234567 --output ~/CHIIR2027-proceedings/output/
 
     # ACM/Sheridan XML
-    python easychair_export.py --config chiir2027.json --input export.xlsx \\
+    python easychair_export.py --config conferences/chiir2027.json --input export.xlsx \\
         --format xml --proceeding_id 2027-CHIIR --output ~/CHIIR2027-proceedings/output/chiir2027.xml
 
     # Heading preview to send to authors before eRights
-    python easychair_export.py --config chiir2027.json --input export.xlsx \\
+    python easychair_export.py --config conferences/chiir2027.json --input export.xlsx \\
         --format preview --output ~/CHIIR2027-proceedings/output/headings.txt
 
     # Re-issue one paper after it was removed from TAPS/eRights
-    python easychair_export.py --config chiir2027.json --input export.xlsx \\
+    python easychair_export.py --config conferences/chiir2027.json --input export.xlsx \\
         --format csv --event_id 1234567 --paper_id 42 --output ~/CHIIR2027-proceedings/output/reissue-42/
 """
 

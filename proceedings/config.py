@@ -24,7 +24,12 @@ import json
 from pathlib import Path
 from typing import Dict, List, Optional
 
-from pydantic import BaseModel, Field, model_validator
+from pydantic import BaseModel, ConfigDict, Field, PrivateAttr, model_validator
+
+
+def normalize(text) -> str:
+    """Lower case with runs of whitespace collapsed, for comparisons."""
+    return " ".join(str(text or "").split()).lower()
 
 
 class PaperType(BaseModel):
@@ -48,30 +53,46 @@ class CategoryRule(BaseModel):
     One categorisation rule. Rules are checked in order; the first match wins.
 
     ``field`` is an EasyChair Submissions column (case-insensitive), e.g.
-    'form fields' or 'track name'. The rule matches when the column contains
-    ANY of ``contains``, ALL of ``contains_all`` and NONE of ``contains_none``
-    (case-insensitive). Use ``contains_none`` to keep a rule off a combined
-    track, e.g. a 'tutorial' rule off 'Workshops & Tutorials'.
+    'track name' or 'form fields'. The rule matches when the column:
+
+    - is exactly one of ``equals`` (ignoring case and extra spaces), or
+    - contains ANY of ``contains`` and ALL of ``contains_all``.
+
+    Use ``equals`` for track names, which are a fixed list each year, and
+    ``contains`` for text such as form fields.
     """
     field: str
+    equals: List[str] = Field(default_factory=list)
     contains: List[str] = Field(default_factory=list)
     contains_all: List[str] = Field(default_factory=list)
-    contains_none: List[str] = Field(default_factory=list)
     paper_type: str
 
+    model_config = ConfigDict(frozen=True)
+
+    # Normalised once when the rule is built; matches() runs for every row
+    _field: str = PrivateAttr()
+    _equals: frozenset = PrivateAttr()
+    _contains: tuple = PrivateAttr()
+    _contains_all: tuple = PrivateAttr()
+
     @model_validator(mode="after")
-    def needs_a_condition(self):
-        if not self.contains and not self.contains_all:
-            raise ValueError("CategoryRule needs 'contains' or 'contains_all'")
+    def needs_one_kind_of_condition(self):
+        has_contains = bool(self.contains or self.contains_all)
+        if bool(self.equals) == has_contains:
+            raise ValueError("CategoryRule needs 'equals', or 'contains'/'contains_all', but not both")
+        self._field = normalize(self.field)
+        self._equals = frozenset(map(normalize, self.equals))
+        self._contains = tuple(map(normalize, self.contains))
+        self._contains_all = tuple(map(normalize, self.contains_all))
         return self
 
     def matches(self, value: str) -> bool:
-        value = (value or "").lower()
-        if self.contains and not any(s.lower() in value for s in self.contains):
+        value = normalize(value)
+        if self._equals:
+            return value in self._equals
+        if self._contains and not any(s in value for s in self._contains):
             return False
-        if any(s.lower() in value for s in self.contains_none):
-            return False
-        return all(s.lower() in value for s in self.contains_all)
+        return all(s in value for s in self._contains_all)
 
 
 class ConferenceConfig(BaseModel):
@@ -88,6 +109,15 @@ class ConferenceConfig(BaseModel):
                     "Checked before the rules; use it where EasyChair has no field that tells "
                     "paper types apart (e.g. one track for workshops and tutorials).",
     )
+
+    model_config = ConfigDict(frozen=True)  # the normalised values below must not go stale
+
+    _accepted: frozenset = PrivateAttr()
+
+    @model_validator(mode="after")
+    def normalise_decisions(self):
+        self._accepted = frozenset(map(normalize, self.accepted_decisions))
+        return self
 
     @model_validator(mode="after")
     def rules_use_known_types(self):
@@ -106,8 +136,7 @@ class ConferenceConfig(BaseModel):
         return f"{self.name} {self.year}"
 
     def is_accepted(self, decision) -> bool:
-        decision = str(decision or "").strip().lower()
-        return decision in {d.strip().lower() for d in self.accepted_decisions}
+        return normalize(decision) in self._accepted
 
     def paper_type(self, name: str) -> Optional[PaperType]:
         return next((t for t in self.paper_types if t.name == name), None)
@@ -126,13 +155,13 @@ class ConferenceConfig(BaseModel):
         column names): the override for its submission number if there is one,
         else the first matching rule, else None.
         """
-        lowered = {str(k).strip().lower(): v for k, v in dict(submission).items()}
+        lowered = {normalize(k): v for k, v in dict(submission).items()}
         # read_easychair has already made '#' an int
         override = self.paper_type_overrides.get(lowered.get("#"))
         if override:
             return override
         for rule in self.category_rules:
-            value = lowered.get(rule.field.strip().lower())
+            value = lowered.get(rule._field)
             if value is None or value != value:  # missing or NaN
                 continue
             if rule.matches(str(value)):
@@ -144,4 +173,13 @@ class ConferenceConfig(BaseModel):
         return cls.model_validate(json.loads(Path(path).read_text(encoding="utf-8")))
 
     def to_json(self, path) -> None:
-        Path(path).write_text(self.model_dump_json(indent=2) + "\n", encoding="utf-8")
+        """Write compact JSON: defaults left out, one paper type or rule per line."""
+        data = self.model_dump(exclude_defaults=True)
+        lines = []
+        for key, value in data.items():
+            if isinstance(value, list) and value and isinstance(value[0], dict):
+                items = ",\n".join(f"    {json.dumps(item, ensure_ascii=False)}" for item in value)
+                lines.append(f'  "{key}": [\n{items}\n  ]')
+            else:
+                lines.append(f'  "{key}": {json.dumps(value, ensure_ascii=False)}')
+        Path(path).write_text("{\n" + ",\n".join(lines) + "\n}\n", encoding="utf-8")

@@ -1,6 +1,6 @@
 {
   "name": "CHIIR",
-  "year": 2027,
+  "year": 2026,
   "accepted_decisions": ["accept", "probably accept"],
   "paper_types": [
     {"name": "Full Paper", "prefix": "fp", "heading": "Full Papers", "file_stem": "Full-Papers"},

@@ -12,9 +12,8 @@ import pytest
 sys.path.insert(0, str(Path(__file__).parent.parent))
 sys.path.insert(0, str(Path(__file__).parent / "fixtures"))
 
-from make_fixtures import issues, papers, write_fixtures  # noqa: E402
+from make_fixtures import fixture_config, issues, papers, write_fixtures  # noqa: E402
 from proceedings import (  # noqa: E402
-    ConferenceConfig,
     affiliation_detail_problems,
     check_erights_csv,
     check_xml_against_source,
@@ -24,7 +23,7 @@ from proceedings import (  # noqa: E402
     load_easychair_data,
 )
 
-CONFIG = ConferenceConfig.from_json(Path(__file__).parent / "fixtures" / "chiir2027.json")
+CONFIG = fixture_config()
 
 
 @pytest.fixture(scope="module")

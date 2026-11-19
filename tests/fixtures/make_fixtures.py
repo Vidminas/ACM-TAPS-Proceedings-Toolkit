@@ -1,18 +1,24 @@
 """
 Synthetic EasyChair exports for tests and for trying the notebook.
 
-All people, emails and papers are invented. Each paper exercises one case:
+All people, emails and papers are invented. The tracks are the CHIIR 2027
+EasyChair tracks (no form fields). Each paper exercises one case:
 
-  #1  Full paper (form field); authors listed out of order in the author rows;
+  #1  'Full & Perspective'; authors listed out of order in the author rows;
       2nd AND last author marked corresponding  → contact must be the 2nd
-  #2  Short paper (form field); address-style affiliation → affiliation_too_detailed
-  #3  Demo (form field); nobody marked corresponding  → first author with email
-  #4  'CHIIR 2027 DC' track, no form field  → Doctoral Consortium
+  #2  'Short'; address-style affiliation → affiliation_too_detailed
+  #3  'Demo, Design & Resource' (no rule: set by override); nobody marked
+      corresponding  → first author with email
+  #4  'DC'  → Doctoral Consortium
   #5  Rejected  → not exported
   #6  Accepted in an unknown track  → 'uncategorised' error
-  #7  Perspective paper  → Full Paper; non-ASCII name; author with blank
-      affiliation filled from their other paper (#1)
-  #8  Tutorial track; same author as #1 with a different affiliation (kept)
+  #7  'Full & Perspective' perspective paper; non-ASCII name; author with
+      blank affiliation filled from their other paper (#1)
+  #8  'Workshops & Tutorials' (no rule: set by override); same author as #1
+      with a different affiliation (kept)
+
+fixture_config() is the real 2027 config (conferences/chiir2027.json) plus
+the overrides a chair would set for #3 and #8.
 
 Usage:
     python tests/fixtures/make_fixtures.py [output_dir]   # default: tests/fixtures/data
@@ -26,24 +32,23 @@ import pandas as pd
 TICK = "✔"
 
 SUBMISSIONS = [
-    # id, track, title, authors (true order), form fields, decision
-    (1, "CHIIR 2027 PC", "Searching Together: Collaborative Query Formulation",
-     "Ada Lovelace, Bram Visser and Chen Wei", "(Category) Full Paper", "accept"),
-    (2, "CHIIR 2027 PC", "Short Notes on Relevance",
-     "Dana Scully", "(Category) Short Paper", "probably accept"),
-    (3, "CHIIR 2027 PC", "A Demo of Conversational Browsing",
-     "Eli Novak and Fay Okafor", "(Category) Demonstration Paper", "accept"),
-    (4, "CHIIR 2027 DC", "Doctoral Work on Search as Learning",
-     "Gus Moreau", "", "accept"),
-    (5, "CHIIR 2027 PC", "A Rejected Paper",
-     "Hana Ito", "(Category) Full Paper", "reject"),
-    (6, "CHIIR 2027 Misc", "An Uncategorised Paper",
-     "Ivan Petrov", "", "accept"),
-    (7, "CHIIR 2027 PC", "Perspectives on Interactive IR",
-     "Zoë Ångström and Ada Lovelace", "(Category) Perspective Paper", "accept"),
-    (8, "CHIIR 2027 Tutorials", "Tutorial: Running User Studies",
-     "Ada Lovelace", "", "accept"),
+    # id, track, title, authors (true order), decision
+    (1, "Full & Perspective", "Searching Together: Collaborative Query Formulation",
+     "Ada Lovelace, Bram Visser and Chen Wei", "accept"),
+    (2, "Short", "Short Notes on Relevance", "Dana Scully", "probably accept"),
+    (3, "Demo, Design & Resource", "A Demo of Conversational Browsing",
+     "Eli Novak and Fay Okafor", "accept"),
+    (4, "DC", "Doctoral Work on Search as Learning", "Gus Moreau", "accept"),
+    (5, "Full & Perspective", "A Rejected Paper", "Hana Ito", "reject"),
+    (6, "Misc", "An Uncategorised Paper", "Ivan Petrov", "accept"),
+    (7, "Full & Perspective", "Perspectives on Interactive IR",
+     "Zoë Ångström and Ada Lovelace", "accept"),
+    (8, "Workshops & Tutorials", "Tutorial: Running User Studies", "Ada Lovelace", "accept"),
 ]
+
+# What a chair sets in PAPER_TYPE_OVERRIDES for the two combined tracks
+FIXTURE_OVERRIDES = {3: "Demonstration Paper", 8: "Tutorial"}
+
 
 AUTHORS = [
     # submission, first, last, email, country, affiliation, person id, corresponding
@@ -71,10 +76,10 @@ def submissions_frame() -> pd.DataFrame:
             {
                 "#": sid, "Track #": 1, "Track name": track, "Title": title, "Authors": authors,
                 "Submitted": "2026-10-01 12:00", "Last updated": "2026-10-08 09:30",
-                "Form fields": form, "Keywords": "search\nusers", "Decision": decision,
+                "Form fields": "", "Keywords": "search\nusers", "Decision": decision,
                 "Abstract": f"Abstract of {title}.",
             }
-            for sid, track, title, authors, form, decision in SUBMISSIONS
+            for sid, track, title, authors, decision in SUBMISSIONS
         ]
     )
 
@@ -111,6 +116,15 @@ def taps_frame() -> pd.DataFrame:
              "FIRST AUTHOR": "Dana Scully", "OTHER AUTHORS": "", "PDFPAGES": 5},
         ]
     )
+
+
+def fixture_config(overrides=None):
+    """conferences/chiir2027.json with FIXTURE_OVERRIDES (or the given overrides)."""
+    from proceedings import ConferenceConfig
+
+    base = ConferenceConfig.from_json(Path(__file__).parent.parent.parent / "conferences" / "chiir2027.json")
+    return ConferenceConfig.model_validate(
+        {**base.model_dump(), "paper_type_overrides": FIXTURE_OVERRIDES if overrides is None else overrides})
 
 
 def author_row(submission_id, first="Ann", last="Lee", email="ann@x.org", corresponding=True) -> dict:

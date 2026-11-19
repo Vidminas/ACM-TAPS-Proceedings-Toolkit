@@ -11,7 +11,7 @@ from make_fixtures import author_row, write_export  # noqa: E402
 from proceedings import ConferenceConfig, check_xml_against_source, export_to_xml, load_easychair_data  # noqa: E402
 from proceedings.crosscheck import names_in_order  # noqa: E402
 
-CONFIG = ConferenceConfig.from_json(Path(__file__).parent / "fixtures" / "chiir2027.json")
+CONFIG = ConferenceConfig.from_json(Path(__file__).parent.parent / "conferences" / "chiir2027.json")
 
 
 def test_names_in_order():
@@ -23,8 +23,8 @@ def test_names_in_order():
 def test_name_with_comma_passes_crosscheck(tmp_path):
     source = write_export(
         tmp_path,
-        [{"#": 1, "Track name": "CHIIR 2027 PC", "Title": "T", "Authors": "Ann Lee, Martin King, Jr. and Bo Chen",
-          "Form fields": "(Category) Full Paper", "Decision": "accept"}],
+        [{"#": 1, "Track name": "Full & Perspective", "Title": "T",
+          "Authors": "Ann Lee, Martin King, Jr. and Bo Chen", "Decision": "accept"}],
         [author_row(1), author_row(1, "Bo", "Chen", "bo@x.org", corresponding=False),
          author_row(1, "Martin", "King, Jr.", "mk@x.org", corresponding=False)],
     )

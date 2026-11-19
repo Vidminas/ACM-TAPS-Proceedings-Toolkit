@@ -12,7 +12,7 @@ sys.path.insert(0, str(Path(__file__).parent / "fixtures"))
 import easychair_export  # noqa: E402
 from make_fixtures import write_fixtures  # noqa: E402
 
-CONFIG = str(Path(__file__).parent / "fixtures" / "chiir2027.json")
+CONFIG = str(ROOT / "conferences" / "chiir2027.json")
 
 
 @pytest.mark.parametrize("output", [str(ROOT), str(ROOT / "out"), "."])

@@ -2,7 +2,7 @@
 
 This toolkit is for the **Proceedings Chair** of **CHIIR 2027**. It moves the data for accepted papers from EasyChair to ACM eRights and TAPS. It also makes the table of contents and the front matter.
 
-**Start with [`chiir2027_proceedings.ipynb`](chiir2027_proceedings.ipynb).** This notebook is the procedure. Do its steps in sequence during the proceedings period. Each step contains its instructions and its settings. The settings that change each year are in the step that uses them.
+**Start with [`chiir2027_proceedings.ipynb`](chiir2027_proceedings.ipynb).** This notebook is the procedure. Do its steps in sequence during the proceedings period. Each step contains its instructions. The settings of each conference year are in a JSON file in the `conferences` folder, for example `conferences/chiir2027.json`. The notebook and the command line use the same file. For a new year, copy the file of the previous year and change it.
 
 | Step in the notebook | Result |
 |---|---|
@@ -62,10 +62,10 @@ The toolkit includes these lessons:
 
 ## Command line
 
-The last cell of the notebook writes the conference settings to a JSON file. It also shows the related command. Use this command to do the export again without Jupyter. For example:
+The command line uses the same settings file as the notebook. The last cell of the notebook shows the command for your data. Use this command to do the export again without Jupyter. For example:
 
 ```bash
-python easychair_export.py --config chiir2027.json --input submission.csv author.csv --format csv --event_id 1234567 --submission_date 15-OCT-2026 --approval_date 01-DEC-2026 --output ~/CHIIR2027-proceedings/output/
+python easychair_export.py --config conferences/chiir2027.json --input submission.csv author.csv --format csv --event_id 1234567 --submission_date 15-OCT-2026 --approval_date 01-DEC-2026 --output ~/CHIIR2027-proceedings/output/
 ```
 
 These are the other formats:
@@ -74,7 +74,7 @@ These are the other formats:
 - `--format preview` for the heading preview
 - `--format txt` or `--format md` for a simple list of papers
 
-The `--output` path must be outside the repository. Use `--paper_id N` to export only paper N. The command compares each export with the EasyChair data. If it finds an error, the exit status is 1.
+The `--output` path must be outside the repository. Use `--paper_id N` to export only paper N. To process an export of an earlier year, use the settings file of that year, for example `--config conferences/chiir2026.json`. The command compares each export with the EasyChair data. If it finds an error, the exit status is 1.
 
 | Script | Function |
 |---|---|
@@ -92,9 +92,10 @@ chiir2027_proceedings.ipynb   procedure (start here)
 proceedings/                  library: config, models, loader, exporters, crosscheck, validation/
 *.py                          command-line scripts (see the table above)
 affiliations_mapping.json     optional map of affiliation names
+conferences/                  settings of each conference year (chiir2026.json, chiir2027.json)
 templates/                    CHIIR 2026 front matter, for use as a starting point
 docs/                         how-it-works.md and reference documents
-tests/                        pytest tests; fixtures/ makes invented EasyChair and TAPS data
+tests/                        pytest tests; fixtures/make_fixtures.py makes invented EasyChair and TAPS data
 ```
 
 To run the tests, use `.venv/bin/python -m pytest tests`. The document [`docs/how-it-works.md`](docs/how-it-works.md) gives the conversion rules: author sequence, contact author, more than one affiliation, affiliation checks and cross-checks.

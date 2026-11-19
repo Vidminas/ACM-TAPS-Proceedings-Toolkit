@@ -11,10 +11,10 @@ import pytest
 sys.path.insert(0, str(Path(__file__).parent.parent))
 sys.path.insert(0, str(Path(__file__).parent / "fixtures"))
 
-from make_fixtures import write_fixtures  # noqa: E402
-from proceedings import ConferenceConfig, load_easychair_data  # noqa: E402
+from make_fixtures import fixture_config, write_fixtures  # noqa: E402
+from proceedings import load_easychair_data  # noqa: E402
 
-CONFIG = ConferenceConfig.from_json(Path(__file__).parent / "fixtures" / "chiir2027.json")
+CONFIG = fixture_config()
 
 # EasyChair writes colours with 10 hex digits; the standard allows 6 or 8.
 EASYCHAIR_FILL = '<fill><patternFill patternType="solid"><fgColor rgb="0000FF0000"/></patternFill></fill>'
