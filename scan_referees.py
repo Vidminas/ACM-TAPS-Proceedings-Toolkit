@@ -36,6 +36,7 @@ from typing import Iterable
 
 import pandas as pd
 
+from proceedings.excel import open_workbook
 from proceedings.loader import load_affiliation_mapping
 
 DEFAULT_INPUT_DIR = "referees"
@@ -369,14 +370,14 @@ def load_all(directory: str) -> list[Reviewer]:
             continue
 
         try:
-            xl = pd.ExcelFile(path)
+            xl = open_workbook(path)
         except Exception as exc:
             print(f"[WARN] Cannot open {fname}: {exc}", file=sys.stderr)
             continue
 
         for sheet in xl.sheet_names:
             try:
-                df = pd.read_excel(path, sheet_name=sheet)
+                df = pd.read_excel(xl, sheet_name=sheet)
             except Exception as exc:
                 print(f"[WARN] Cannot read {fname}::{sheet}: {exc}", file=sys.stderr)
                 continue

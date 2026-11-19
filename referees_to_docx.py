@@ -25,6 +25,8 @@ from docx import Document
 from docx.shared import Pt
 from docx.oxml.ns import qn
 
+from proceedings.excel import open_workbook
+
 # Typography settings — must match the publisher's style guide.
 HEADING_FONT = "Linux Biolinum"
 HEADING_SIZE = Pt(10)
@@ -182,12 +184,13 @@ def verify_against_excel(doc_path: str, sections: list[tuple[str, pd.DataFrame]]
 
 def load_sections(workbook: str, section_specs: list[str] | None = None) -> list[tuple[str, pd.DataFrame]]:
     """Return ``[(heading, rows)]`` from ``SHEET=Heading`` specs (default: every sheet)."""
+    excel = open_workbook(workbook)
     if not section_specs:
-        section_specs = [f"{sheet}={sheet}:" for sheet in pd.ExcelFile(workbook).sheet_names]
+        section_specs = [f"{sheet}={sheet}:" for sheet in excel.sheet_names]
     sections = []
     for spec in section_specs:
         sheet, _, heading = spec.partition("=")
-        df = pd.read_excel(workbook, sheet_name=sheet.strip())
+        df = pd.read_excel(excel, sheet_name=sheet.strip())
         df.columns = [str(c).strip().lower() for c in df.columns]
         sections.append((heading.strip() or f"{sheet.strip()}:", df))
     return sections

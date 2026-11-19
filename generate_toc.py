@@ -27,6 +27,8 @@ import os
 import html
 import pandas as pd
 
+from proceedings.excel import open_workbook
+
 
 # ---------------------------------------------------------------------------
 # Parsing helpers
@@ -121,7 +123,7 @@ def generate_toc(excel_path: str, output_stem: str = "chiir_toc"):
     output_csv = output_stem + ".csv"
 
     print(f"Reading metadata from: {excel_path}")
-    df = pd.read_excel(excel_path)
+    df = pd.read_excel(open_workbook(excel_path))
 
     required_cols = {"ORDER ID", "PAPER TYPE", "TITLE", "PDFPAGES"}
     missing = required_cols - set(df.columns)

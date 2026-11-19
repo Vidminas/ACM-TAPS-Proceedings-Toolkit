@@ -33,6 +33,7 @@ from datetime import datetime
 from pydantic import ValidationError
 
 from .config import ConferenceConfig
+from .excel import open_workbook
 from .models import (
     Author, Paper, Track, ProceedingsExport, ValidationIssue,
     validate_proceedings_export
@@ -125,7 +126,7 @@ def read_easychair(source: Source) -> Tuple[pd.DataFrame, pd.DataFrame]:
             raise ValueError(
                 f"{path.name}: expected an Excel workbook, or a (submission.csv, author.csv) pair"
             )
-        excel = pd.ExcelFile(path)
+        excel = open_workbook(path)
         try:
             submissions_df = pd.read_excel(excel, "Submissions")
             authors_df = pd.read_excel(excel, "Authors")
