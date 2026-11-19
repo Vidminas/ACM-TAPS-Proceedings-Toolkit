@@ -6,13 +6,6 @@ Tests author identity merging and affiliation similarity detection
 to ensure implementation matches documented behavior.
 """
 
-import sys
-import os
-from pathlib import Path
-
-# Add parent directory to path for imports
-sys.path.insert(0, str(Path(__file__).parent.parent))
-
 import unittest
 import xml.etree.ElementTree as ET
 from proceedings.validation import merge_author_identities, find_similar_affiliations
@@ -740,28 +733,3 @@ class TestIntegration(unittest.TestCase):
         # The canonical author should have 2 papers
         for author_key, papers in stats["author_paper_count"].items():
             self.assertEqual(len(papers), 2, "Merged author should have 2 papers")
-
-
-def run_tests():
-    """Run all tests and display results."""
-    # Create test suite
-    loader = unittest.TestLoader()
-    suite = unittest.TestSuite()
-
-    # Add all test classes
-    suite.addTests(loader.loadTestsFromTestCase(TestAuthorIdentityMerging))
-    suite.addTests(loader.loadTestsFromTestCase(TestAffiliationSimilarity))
-    suite.addTests(loader.loadTestsFromTestCase(TestFieldCompletion))
-    suite.addTests(loader.loadTestsFromTestCase(TestIntegration))
-
-    # Run tests with verbose output
-    runner = unittest.TextTestRunner(verbosity=2)
-    result = runner.run(suite)
-
-    # Return exit code
-    return 0 if result.wasSuccessful() else 1
-
-
-if __name__ == "__main__":
-    import sys
-    sys.exit(run_tests())

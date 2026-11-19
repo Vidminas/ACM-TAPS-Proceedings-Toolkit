@@ -3,14 +3,9 @@ Affiliation cleaning: the exporters strip surrounding whitespace and
 leading/trailing punctuation before writing an institution.
 """
 
-import sys
-from pathlib import Path
-
 import pytest
 
-sys.path.insert(0, str(Path(__file__).parent.parent))
-
-from proceedings.text import clean_affiliation_string  # noqa: E402
+from proceedings.text import clean_affiliation_string
 
 
 @pytest.mark.parametrize("raw, expected", [

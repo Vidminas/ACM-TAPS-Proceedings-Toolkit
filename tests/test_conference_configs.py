@@ -1,15 +1,13 @@
 """The per-year settings in conferences/ load, and their rules give the
 expected paper type for each known EasyChair track."""
 
-import sys
 from pathlib import Path
 
 import pytest
 
 ROOT = Path(__file__).parent.parent
-sys.path.insert(0, str(ROOT))
 
-from proceedings import ConferenceConfig  # noqa: E402
+from proceedings import ConferenceConfig
 
 CONFERENCES = ROOT / "conferences"
 

@@ -1,14 +1,9 @@
 """Regression tests for Author email validation."""
 
-import sys
-from pathlib import Path
-
 import pytest
 from pydantic import ValidationError
 
-sys.path.insert(0, str(Path(__file__).parent.parent))
-
-from proceedings.models import Author, Paper  # noqa: E402
+from proceedings.models import Author, Paper
 
 
 @pytest.mark.parametrize("email", [

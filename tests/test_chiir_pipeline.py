@@ -4,16 +4,12 @@ tests/fixtures (see make_fixtures.py for what each paper exercises).
 """
 
 import csv
-import sys
 from pathlib import Path
 
 import pytest
 
-sys.path.insert(0, str(Path(__file__).parent.parent))
-sys.path.insert(0, str(Path(__file__).parent / "fixtures"))
-
-from make_fixtures import fixture_config, issues, papers, write_fixtures  # noqa: E402
-from proceedings import (  # noqa: E402
+from make_fixtures import fixture_config, issues, papers, write_fixtures
+from proceedings import (
     affiliation_detail_problems,
     check_erights_csv,
     check_xml_against_source,

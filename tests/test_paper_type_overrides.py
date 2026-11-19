@@ -1,16 +1,10 @@
 """One EasyChair track for several paper types (CHIIR 2027: 'Workshops & Tutorials')."""
 
-import sys
-from pathlib import Path
-
 import pytest
 from pydantic import ValidationError
 
-sys.path.insert(0, str(Path(__file__).parent.parent))
-sys.path.insert(0, str(Path(__file__).parent / "fixtures"))
-
-from make_fixtures import fixture_config, issues, papers, write_export  # noqa: E402
-from proceedings import ConferenceConfig, check_xml_against_source, export_to_xml, load_easychair_data  # noqa: E402
+from make_fixtures import fixture_config, issues, papers, write_export
+from proceedings import ConferenceConfig, check_xml_against_source, export_to_xml, load_easychair_data
 
 
 def combined_track_export(tmp_path):

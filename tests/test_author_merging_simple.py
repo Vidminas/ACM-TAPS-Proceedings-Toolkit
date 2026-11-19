@@ -5,12 +5,6 @@ Simple, standalone test with colored output for quick verification.
 For comprehensive tests, see test_validation.py.
 """
 
-import sys
-from pathlib import Path
-
-# Add parent directory to path for imports
-sys.path.insert(0, str(Path(__file__).parent.parent))
-
 from proceedings.validation import merge_author_identities
 
 
@@ -131,6 +125,3 @@ def test_author_merging():
     print("ALL TESTS PASSED ✓")
     print("=" * 80)
 
-
-if __name__ == "__main__":
-    test_author_merging()

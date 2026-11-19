@@ -98,7 +98,7 @@ docs/                         how-it-works.md and reference documents
 tests/                        pytest tests; fixtures/make_fixtures.py makes invented EasyChair and TAPS data
 ```
 
-To run the tests, use `.venv/bin/python -m pytest tests`. The document [`docs/how-it-works.md`](docs/how-it-works.md) gives the conversion rules: author sequence, contact author, more than one affiliation, affiliation checks and cross-checks.
+To run the tests, use `.venv/bin/python -m pytest`. The file `pytest.ini` sets the test folder and the import path. The document [`docs/how-it-works.md`](docs/how-it-works.md) gives the conversion rules: author sequence, contact author, more than one affiliation, affiliation checks and cross-checks.
 
 ## Troubleshooting
 

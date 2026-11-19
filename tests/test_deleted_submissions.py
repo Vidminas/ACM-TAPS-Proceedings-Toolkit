@@ -1,15 +1,11 @@
 """Submissions ticked as deleted in EasyChair are not exported."""
 
-import sys
 from pathlib import Path
 
 import pytest
 
-sys.path.insert(0, str(Path(__file__).parent.parent))
-sys.path.insert(0, str(Path(__file__).parent / "fixtures"))
-
-from make_fixtures import TICK, issues, papers, write_export  # noqa: E402
-from proceedings import ConferenceConfig, check_xml_against_source, export_to_xml, load_easychair_data  # noqa: E402
+from make_fixtures import TICK, issues, papers, write_export
+from proceedings import ConferenceConfig, check_xml_against_source, export_to_xml, load_easychair_data
 
 CONFIG = ConferenceConfig.from_json(Path(__file__).parent.parent / "conferences" / "chiir2027.json")
 

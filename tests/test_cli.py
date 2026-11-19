@@ -1,16 +1,13 @@
 """Regression tests for easychair_export.py."""
 
-import sys
 from pathlib import Path
 
 import pytest
 
 ROOT = Path(__file__).parent.parent
-sys.path.insert(0, str(ROOT))
-sys.path.insert(0, str(Path(__file__).parent / "fixtures"))
 
-import easychair_export  # noqa: E402
-from make_fixtures import write_fixtures  # noqa: E402
+import easychair_export
+from make_fixtures import write_fixtures
 
 CONFIG = str(ROOT / "conferences" / "chiir2027.json")
 

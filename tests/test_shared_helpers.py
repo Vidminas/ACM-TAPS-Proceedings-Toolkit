@@ -1,14 +1,9 @@
 """Shared helpers stay single implementations."""
 
-import sys
-from pathlib import Path
-
-sys.path.insert(0, str(Path(__file__).parent.parent))
-
-import proceedings.exporters  # noqa: E402
-import proceedings.validation.checks  # noqa: E402
-import proceedings.validation.statistics  # noqa: E402
-from proceedings.text import clean_affiliation_string  # noqa: E402
+import proceedings.exporters
+import proceedings.validation.checks
+import proceedings.validation.statistics
+from proceedings.text import clean_affiliation_string
 
 
 def test_one_clean_affiliation_string():

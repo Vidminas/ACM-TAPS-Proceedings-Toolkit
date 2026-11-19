@@ -4,15 +4,10 @@ priority), ProceedingsExport issue tracking and statistics, and tolerance of
 authors with different affiliations or emails across papers.
 """
 
-import sys
-from pathlib import Path
-
 import pytest
 from pydantic import ValidationError
 
-sys.path.insert(0, str(Path(__file__).parent.parent))
-
-from proceedings.models import (  # noqa: E402
+from proceedings.models import (
     Author,
     Paper,
     ProceedingsExport,

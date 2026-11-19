@@ -1,15 +1,11 @@
 """Regression tests for proceedings.crosscheck."""
 
-import sys
 from pathlib import Path
 
-sys.path.insert(0, str(Path(__file__).parent.parent))
-sys.path.insert(0, str(Path(__file__).parent / "fixtures"))
+from make_fixtures import author_row, write_export
 
-from make_fixtures import author_row, write_export  # noqa: E402
-
-from proceedings import ConferenceConfig, check_xml_against_source, export_to_xml, load_easychair_data  # noqa: E402
-from proceedings.crosscheck import names_in_order  # noqa: E402
+from proceedings import ConferenceConfig, check_xml_against_source, export_to_xml, load_easychair_data
+from proceedings.crosscheck import names_in_order
 
 CONFIG = ConferenceConfig.from_json(Path(__file__).parent.parent / "conferences" / "chiir2027.json")
 

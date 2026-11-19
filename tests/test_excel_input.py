@@ -1,18 +1,14 @@
 """EasyChair workbooks with an invalid stylesheet must still load."""
 
 import re
-import sys
 import zipfile
 from pathlib import Path
 
 import openpyxl
 import pytest
 
-sys.path.insert(0, str(Path(__file__).parent.parent))
-sys.path.insert(0, str(Path(__file__).parent / "fixtures"))
-
-from make_fixtures import fixture_config, write_fixtures  # noqa: E402
-from proceedings import load_easychair_data  # noqa: E402
+from make_fixtures import fixture_config, write_fixtures
+from proceedings import load_easychair_data
 
 CONFIG = fixture_config()
 
