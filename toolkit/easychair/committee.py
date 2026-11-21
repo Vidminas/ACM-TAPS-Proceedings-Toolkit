@@ -36,8 +36,9 @@ from typing import Iterable
 
 import pandas as pd
 
-from toolkit.workbook import open_workbook
 from toolkit.affiliations import load_affiliation_mapping
+from toolkit.colors import Colors, forced_colors
+from toolkit.workbook import open_workbook
 
 DEFAULT_INPUT_DIR = "committee"
 DEFAULT_OUTPUT_FILE = "committee.xlsx"
@@ -134,38 +135,6 @@ FIELD_LABELS = {
     "role": "role",
     "easychair_id": "ec_id",
 }
-
-
-# ---------------------------------------------------------------------------
-# Color helpers (auto-disabled if stdout is not a TTY or NO_COLOR is set)
-# ---------------------------------------------------------------------------
-
-
-def _color_enabled() -> bool:
-    if os.environ.get("NO_COLOR"):
-        return False
-    if not sys.stdout.isatty():
-        return False
-    return True
-
-
-_COLOR = _color_enabled()
-
-
-class C:
-    # Bright palette tuned for dark terminals: hi-intensity foregrounds (90–97)
-    # for the eye-catching bits, plain grey (90) for muted labels.
-    RESET = "\033[0m" if _COLOR else ""
-    BOLD = "\033[1m" if _COLOR else ""
-    DIM = "\033[38;5;250m" if _COLOR else ""  # light grey — readable on dark bg
-    RED = "\033[91m" if _COLOR else ""  # bright red
-    GREEN = "\033[92m" if _COLOR else ""  # bright green
-    YEL = "\033[93m" if _COLOR else ""  # bright yellow
-    BLUE = "\033[94m" if _COLOR else ""  # bright blue
-    MAG = "\033[95m" if _COLOR else ""  # bright magenta
-    CYAN = "\033[96m" if _COLOR else ""  # bright cyan
-    GREY = "\033[38;5;253m" if _COLOR else ""  # near-white grey for file/sheet
-    WHITE = "\033[97m" if _COLOR else ""  # bright white for row numbers
 
 
 # ---------------------------------------------------------------------------
@@ -402,35 +371,35 @@ def report_affiliation_replacements(
     """Print, per mapping key, every member whose affiliation was replaced,
     grouped by source file. Shows the original affiliation as it appeared in
     the source file (before normalization)."""
-    _banner("AFFILIATION REPLACEMENTS APPLIED", C.CYAN)
+    _banner("AFFILIATION REPLACEMENTS APPLIED", Colors.CYAN)
     if not matches:
-        print(f"  {C.GREEN}✓ no affiliation replacements applied{C.RESET}")
+        print(f"  {Colors.GREEN}✓ no affiliation replacements applied{Colors.RESET}")
         return
 
     total = sum(len(v) for v in matches.values())
     print(
-        f"  {C.DIM}{total} member record(s) across "
-        f"{len(matches)} mapping key(s){C.RESET}"
+        f"  {Colors.DIM}{total} member record(s) across "
+        f"{len(matches)} mapping key(s){Colors.RESET}"
     )
     for key in sorted(matches):
         replacement = replacements.get(key, "")
         entries = matches[key]
         print(
-            f"\n  {C.BOLD}{C.YEL}● {key!r}{C.RESET} "
-            f"{C.DIM}→{C.RESET} {C.BOLD}{replacement!r}{C.RESET} "
-            f"{C.DIM}({len(entries)} record(s)){C.RESET}"
+            f"\n  {Colors.BOLD}{Colors.YELLOW}● {key!r}{Colors.RESET} "
+            f"{Colors.DIM}→{Colors.RESET} {Colors.BOLD}{replacement!r}{Colors.RESET} "
+            f"{Colors.DIM}({len(entries)} record(s)){Colors.RESET}"
         )
         by_file: dict[str, list[tuple[str, Member]]] = defaultdict(list)
         for original_aff, r in entries:
             by_file[r.source_file].append((original_aff, r))
         for fname in sorted(by_file):
-            print(f"    {C.BOLD}{C.GREY}{fname}{C.RESET}")
+            print(f"    {Colors.BOLD}{Colors.GREY}{fname}{Colors.RESET}")
             for original_aff, r in by_file[fname]:
                 print(
-                    f"      {C.DIM}▸ {r.sheet} ▸ row{C.RESET} "
-                    f"{C.BOLD}{C.WHITE}{r.row_number}{C.RESET}  "
-                    f"{C.DIM}name={C.RESET}{r.full_name!r}  "
-                    f"{C.DIM}original aff={C.RESET}{original_aff!r}"
+                    f"      {Colors.DIM}▸ {r.sheet} ▸ row{Colors.RESET} "
+                    f"{Colors.BOLD}{Colors.WHITE}{r.row_number}{Colors.RESET}  "
+                    f"{Colors.DIM}name={Colors.RESET}{r.full_name!r}  "
+                    f"{Colors.DIM}original aff={Colors.RESET}{original_aff!r}"
                 )
 
 
@@ -444,24 +413,24 @@ def report_per_file_role_counts(members: list[Member]) -> None:
     for r in members:
         by_file[r.source_file].append(r)
 
-    _banner("MEMBERS PER ROLE PER FILE", C.CYAN)
+    _banner("MEMBERS PER ROLE PER FILE", Colors.CYAN)
     for fname in sorted(by_file):
         recs = by_file[fname]
-        print(f"\n  {C.BOLD}{fname}{C.RESET}  {C.DIM}(rows: {len(recs)}){C.RESET}")
+        print(f"\n  {Colors.BOLD}{fname}{Colors.RESET}  {Colors.DIM}(rows: {len(recs)}){Colors.RESET}")
         per_role: dict[str, int] = defaultdict(int)
         for r in recs:
             role = r.role or "(unspecified)"
             per_role[role] += 1
         for role in sorted(per_role):
-            print(f"    {role:40s} {C.GREEN}{per_role[role]:>5d}{C.RESET}")
-        print(f"    {C.DIM}{'-- TOTAL --':40s} {len(recs):>5d}{C.RESET}")
+            print(f"    {role:40s} {Colors.GREEN}{per_role[role]:>5d}{Colors.RESET}")
+        print(f"    {Colors.DIM}{'-- TOTAL --':40s} {len(recs):>5d}{Colors.RESET}")
 
     chairs = sum(1 for r in members if _is_track_chair(r))
     non_chairs = len(members) - chairs
-    print(f"\n  {C.BOLD}OVERALL{C.RESET}")
-    print(f"    {'members (non-chairs)':40s} {C.GREEN}{non_chairs:>5d}{C.RESET}")
-    print(f"    {'track chairs':40s} {C.GREEN}{chairs:>5d}{C.RESET}")
-    print(f"    {C.DIM}{'-- TOTAL ROWS --':40s} {len(members):>5d}{C.RESET}")
+    print(f"\n  {Colors.BOLD}OVERALL{Colors.RESET}")
+    print(f"    {'members (non-chairs)':40s} {Colors.GREEN}{non_chairs:>5d}{Colors.RESET}")
+    print(f"    {'track chairs':40s} {Colors.GREEN}{chairs:>5d}{Colors.RESET}")
+    print(f"    {Colors.DIM}{'-- TOTAL ROWS --':40s} {len(members):>5d}{Colors.RESET}")
 
 
 # ---------------------------------------------------------------------------
@@ -524,43 +493,44 @@ def _first_names_similar(a: str, b: str) -> bool:
     return _levenshtein(al, bl) < 3
 
 
-def _banner(text: str, color: str = C.MAG) -> None:
+def _banner(text: str, color: str | None = None) -> None:
+    color = Colors.MAGENTA if color is None else color
     bar = "═" * 78
-    print(f"\n{color}{bar}{C.RESET}")
-    print(f"{color}{C.BOLD} {text}{C.RESET}")
-    print(f"{color}{bar}{C.RESET}")
+    print(f"\n{color}{bar}{Colors.RESET}")
+    print(f"{color}{Colors.BOLD} {text}{Colors.RESET}")
+    print(f"{color}{bar}{Colors.RESET}")
 
 
 def _section(text: str) -> None:
-    print(f"\n{C.BOLD}{C.BLUE}── {text}{C.RESET}")
+    print(f"\n{Colors.BOLD}{Colors.BLUE}── {text}{Colors.RESET}")
 
 
 def _issue_header(
     label: str, key: str, note: str = "", diff_fields: Iterable[str] = ()
 ) -> None:
-    extra = f"  {C.DIM}({note}){C.RESET}" if note else ""
-    print(f"\n  {C.BOLD}{C.YEL}● {label}:{C.RESET} {C.BOLD}{key}{C.RESET}{extra}")
+    extra = f"  {Colors.DIM}({note}){Colors.RESET}" if note else ""
+    print(f"\n  {Colors.BOLD}{Colors.YELLOW}● {label}:{Colors.RESET} {Colors.BOLD}{key}{Colors.RESET}{extra}")
     diffs = list(diff_fields)
     if diffs:
         labels = ", ".join(FIELD_LABELS.get(f, f) for f in diffs)
-        print(f"    {C.DIM}disagrees on:{C.RESET} {C.RED}{labels}{C.RESET}")
+        print(f"    {Colors.DIM}disagrees on:{Colors.RESET} {Colors.RED}{labels}{Colors.RESET}")
 
 
 def _location(r: Member) -> str:
     return (
-        f"{C.BOLD}{C.GREY}{r.source_file}{C.RESET} "
-        f"{C.DIM}▸{C.RESET} {C.GREY}{r.sheet}{C.RESET} "
-        f"{C.DIM}▸ row{C.RESET} {C.BOLD}{C.WHITE}{r.row_number}{C.RESET}"
+        f"{Colors.BOLD}{Colors.GREY}{r.source_file}{Colors.RESET} "
+        f"{Colors.DIM}▸{Colors.RESET} {Colors.GREY}{r.sheet}{Colors.RESET} "
+        f"{Colors.DIM}▸ row{Colors.RESET} {Colors.BOLD}{Colors.WHITE}{r.row_number}{Colors.RESET}"
     )
 
 
 def _format_value(field_name: str, value: str, is_diff: bool) -> str:
     label = FIELD_LABELS[field_name]
     if not value:
-        return f"{C.DIM}{label}={C.YEL}(missing){C.RESET}"
+        return f"{Colors.DIM}{label}={Colors.YELLOW}(missing){Colors.RESET}"
     if is_diff:
-        return f"{C.DIM}{label}={C.RESET}{C.RED}{C.BOLD}{value!r}{C.RESET}"
-    return f"{C.DIM}{label}={C.RESET}{value!r}"
+        return f"{Colors.DIM}{label}={Colors.RESET}{Colors.RED}{Colors.BOLD}{value!r}{Colors.RESET}"
+    return f"{Colors.DIM}{label}={Colors.RESET}{value!r}"
 
 
 def _print_records(
@@ -623,7 +593,7 @@ def report_within_file_duplicates(members: list[Member]) -> int:
     for r in members:
         by_file[r.source_file].append(r)
 
-    _banner("WITHIN-FILE DUPLICATES — same member repeated in one file", C.MAG)
+    _banner("WITHIN-FILE DUPLICATES — same member repeated in one file", Colors.MAGENTA)
     fields = (
         "first_name",
         "middle_name",
@@ -656,7 +626,7 @@ def report_within_file_duplicates(members: list[Member]) -> int:
         if not full_matches and not name_matches:
             continue
 
-        print(f"\n  {C.BOLD}{fname}{C.RESET}")
+        print(f"\n  {Colors.BOLD}{fname}{Colors.RESET}")
 
         for key, group in sorted(full_matches):
             issues += 1
@@ -674,9 +644,9 @@ def report_within_file_duplicates(members: list[Member]) -> int:
             _print_records(group, diffs, fields)
 
     if issues == 0:
-        print(f"  {C.GREEN}✓ no duplicates{C.RESET}")
+        print(f"  {Colors.GREEN}✓ no duplicates{Colors.RESET}")
     else:
-        print(f"\n  {C.DIM}{issues} duplicate group(s) found{C.RESET}")
+        print(f"\n  {Colors.DIM}{issues} duplicate group(s) found{Colors.RESET}")
     return issues
 
 
@@ -698,7 +668,7 @@ def report_easychair_id_collisions(members: list[Member]) -> int:
 
     _banner(
         "EASYCHAIR ID COLLISIONS — same '#', diverging name / email / affiliation / country",
-        C.MAG,
+        Colors.MAGENTA,
     )
     issues = 0
     fields = (
@@ -719,9 +689,9 @@ def report_easychair_id_collisions(members: list[Member]) -> int:
         _issue_header("ec_id", ec_id, diff_fields=sorted(diffs, key=fields.index))
         _print_records(group, diffs, fields)
     if issues == 0:
-        print(f"  {C.GREEN}✓ no inconsistencies{C.RESET}")
+        print(f"  {Colors.GREEN}✓ no inconsistencies{Colors.RESET}")
     else:
-        print(f"\n  {C.DIM}{issues} EasyChair id(s) with diverging fields{C.RESET}")
+        print(f"\n  {Colors.DIM}{issues} EasyChair id(s) with diverging fields{Colors.RESET}")
     return issues
 
 
@@ -732,7 +702,7 @@ def report_email_collisions(members: list[Member]) -> int:
             by_email[r.email_key].append(r)
 
     _banner(
-        "EMAIL COLLISIONS — same email, diverging name / affiliation / country", C.MAG
+        "EMAIL COLLISIONS — same email, diverging name / affiliation / country", Colors.MAGENTA
     )
     issues = 0
     # Same email = same person → flag missing fields and any name drift.
@@ -748,9 +718,9 @@ def report_email_collisions(members: list[Member]) -> int:
         _issue_header("email", email, diff_fields=sorted(diffs, key=fields.index))
         _print_records(group, diffs, fields)
     if issues == 0:
-        print(f"  {C.GREEN}✓ no inconsistencies{C.RESET}")
+        print(f"  {Colors.GREEN}✓ no inconsistencies{Colors.RESET}")
     else:
-        print(f"\n  {C.DIM}{issues} email(s) with diverging fields{C.RESET}")
+        print(f"\n  {Colors.DIM}{issues} email(s) with diverging fields{Colors.RESET}")
     return issues
 
 
@@ -781,7 +751,7 @@ def report_same_name_diff_email(by_name: dict[tuple[str, str], list[Member]]) ->
         )
         _print_records(shown, diffs, fields)
     if issues == 0:
-        print(f"  {C.GREEN}✓ no inconsistencies{C.RESET}")
+        print(f"  {Colors.GREEN}✓ no inconsistencies{Colors.RESET}")
     return issues
 
 
@@ -811,7 +781,7 @@ def report_same_name_diff_aff(by_name: dict[tuple[str, str], list[Member]]) -> i
         )
         _print_records(group, diffs, fields)
     if issues == 0:
-        print(f"  {C.GREEN}✓ no inconsistencies{C.RESET}")
+        print(f"  {Colors.GREEN}✓ no inconsistencies{Colors.RESET}")
     return issues
 
 
@@ -876,7 +846,7 @@ def report_same_last_initial_diff_first(members: list[Member]) -> int:
                 )
                 _print_records(combined, diffs, fields)
     if issues == 0:
-        print(f"  {C.GREEN}✓ no inconsistencies{C.RESET}")
+        print(f"  {Colors.GREEN}✓ no inconsistencies{Colors.RESET}")
     return issues
 
 
@@ -888,7 +858,7 @@ def report_missing_affiliations(members: list[Member]) -> int:
     name-based link can over-link homonyms, but for this report that's a
     feature: the editor sees every plausibly-related row and decides.
     """
-    _banner("MISSING AFFILIATIONS — members with no affiliation set", C.MAG)
+    _banner("MISSING AFFILIATIONS — members with no affiliation set", Colors.MAGENTA)
 
     n = len(members)
     parent = list(range(n))
@@ -970,12 +940,12 @@ def report_missing_affiliations(members: list[Member]) -> int:
         _print_records(ordered, {"affiliation"}, fields)
 
     if issues == 0:
-        print(f"  {C.GREEN}✓ no missing affiliations{C.RESET}")
+        print(f"  {Colors.GREEN}✓ no missing affiliations{Colors.RESET}")
         return 0
 
     print(
-        f"\n  {C.DIM}{missing_records} member record(s) missing an affiliation "
-        f"across {issues} member cluster(s){C.RESET}"
+        f"\n  {Colors.DIM}{missing_records} member record(s) missing an affiliation "
+        f"across {issues} member cluster(s){Colors.RESET}"
     )
     return issues
 
@@ -983,7 +953,7 @@ def report_missing_affiliations(members: list[Member]) -> int:
 def report_first_or_last_only(members: list[Member]) -> int:
     _banner(
         "FIRST-OR-LAST-NAME ONLY MATCHES — same email, partial name agreement",
-        C.MAG,
+        Colors.MAGENTA,
     )
     by_email: dict[str, list[Member]] = defaultdict(list)
     for r in members:
@@ -1013,7 +983,7 @@ def report_first_or_last_only(members: list[Member]) -> int:
         )
         _print_records(group, diffs, fields)
     if issues == 0:
-        print(f"  {C.GREEN}✓ no inconsistencies{C.RESET}")
+        print(f"  {Colors.GREEN}✓ no inconsistencies{Colors.RESET}")
     return issues
 
 
@@ -1074,12 +1044,12 @@ def estimate_unique_members(members: list[Member]) -> int:
     roots = {find(i) for i in range(n)}
     unique = len(roots)
 
-    _banner(f"ESTIMATED UNIQUE MEMBERS — {unique} (from {n} non-chair rows)", C.CYAN)
+    _banner(f"ESTIMATED UNIQUE MEMBERS — {unique} (from {n} non-chair rows)", Colors.CYAN)
     print(
-        f"  {C.DIM}clustered by EasyChair id, email, or "
-        f"(full name + affiliation){C.RESET}"
+        f"  {Colors.DIM}clustered by EasyChair id, email, or "
+        f"(full name + affiliation){Colors.RESET}"
     )
-    print(f"  {C.DIM}rows merged: {n - unique}{C.RESET}")
+    print(f"  {Colors.DIM}rows merged: {n - unique}{Colors.RESET}")
     return unique
 
 
@@ -1136,8 +1106,8 @@ def write_merged_workbook(members: list[Member], output_path: str) -> None:
 
     if not grouped:
         print(
-            f"\n{C.YEL}⚠ no member rows to write — skipped {output_path}"
-            f" ({dropped} track chair row(s) dropped){C.RESET}"
+            f"\n{Colors.YELLOW}⚠ no member rows to write — skipped {output_path}"
+            f" ({dropped} track chair row(s) dropped){Colors.RESET}"
         )
         return
 
@@ -1166,9 +1136,9 @@ def write_merged_workbook(members: list[Member], output_path: str) -> None:
                 index=False,
             )
     print(
-        f"\n{C.GREEN}✓ wrote {len(kept)} rows to {output_path}"
+        f"\n{Colors.GREEN}✓ wrote {len(kept)} rows to {output_path}"
         f" across {len(grouped)} sheets"
-        f" ({dropped} track chair row(s) dropped){C.RESET}"
+        f" ({dropped} track chair row(s) dropped){Colors.RESET}"
     )
 
 
@@ -1177,8 +1147,7 @@ def write_merged_workbook(members: list[Member], output_path: str) -> None:
 # ---------------------------------------------------------------------------
 
 
-# ANSI codes the script actually emits (see class C and the bare \033[1m used
-# in _banner). Each maps to inline CSS for the HTML report.
+# The codes in toolkit/colors.py, each with inline CSS for the HTML report.
 _ANSI_STYLE = {
     "0": None,  # reset
     "1": "font-weight:bold",
@@ -1281,27 +1250,6 @@ def _save_html_report(captured: str, path: str) -> None:
 # ---------------------------------------------------------------------------
 
 
-def _force_colors_on() -> None:
-    """Re-enable the C palette regardless of TTY detection.
-
-    Used when --report is set so the captured stream contains ANSI codes that
-    can be translated to HTML, even when stdout is being piped.
-    """
-    global _COLOR
-    _COLOR = True
-    C.RESET = "\033[0m"
-    C.BOLD = "\033[1m"
-    C.DIM = "\033[38;5;250m"
-    C.RED = "\033[91m"
-    C.GREEN = "\033[92m"
-    C.YEL = "\033[93m"
-    C.BLUE = "\033[94m"
-    C.MAG = "\033[95m"
-    C.CYAN = "\033[96m"
-    C.GREY = "\033[38;5;253m"
-    C.WHITE = "\033[97m"
-
-
 def scan(
     input_dir: str = DEFAULT_INPUT_DIR,
     output: str = DEFAULT_OUTPUT_FILE,
@@ -1320,20 +1268,19 @@ def scan(
         print(f"Directory not found: {input_dir}", file=sys.stderr)
         return 2
 
-    capture: io.StringIO | None = None
-    real_stdout = sys.stdout
-    if report:
-        capture = io.StringIO()
-        _force_colors_on()
-        sys.stdout = _Tee(real_stdout, capture)
-
-    try:
+    if not report:
         return _scan(input_dir, output, no_merge, layout, mappings)
-    finally:
-        if capture is not None:
+
+    capture = io.StringIO()
+    real_stdout = sys.stdout
+    with forced_colors():
+        sys.stdout = _Tee(real_stdout, capture)
+        try:
+            return _scan(input_dir, output, no_merge, layout, mappings)
+        finally:
             sys.stdout = real_stdout
             _save_html_report(capture.getvalue(), report)
-            print(f"{C.GREEN}✓ wrote HTML report to {report}{C.RESET}")
+            print(f"{Colors.GREEN}✓ wrote HTML report to {report}{Colors.RESET}")
 
 
 def _scan(
@@ -1350,11 +1297,11 @@ def _scan(
     if mappings:
         aff_map = load_affiliation_mapping(mappings)
         print(
-            f"{C.DIM}Loaded {len(aff_map)} affiliation replacement(s) "
-            f"from {mappings}{C.RESET}"
+            f"{Colors.DIM}Loaded {len(aff_map)} affiliation replacement(s) "
+            f"from {mappings}{Colors.RESET}"
         )
     aff_matches = normalize(members, aff_map)
-    print(f"{C.BOLD}Loaded {len(members)} member rows from {input_dir}/{C.RESET}")
+    print(f"{Colors.BOLD}Loaded {len(members)} member rows from {input_dir}/{Colors.RESET}")
 
     if aff_map:
         report_affiliation_replacements(aff_matches, aff_map)
@@ -1371,7 +1318,7 @@ def _scan(
         if r.first_name or r.last_name:
             by_name[r.name_key].append(r)
 
-    _banner("SUSPICIOUS NAME MATCHES ACROSS FILES", C.MAG)
+    _banner("SUSPICIOUS NAME MATCHES ACROSS FILES", Colors.MAGENTA)
     total += report_same_name_diff_email(by_name)
     total += report_same_name_diff_aff(by_name)
     total += report_same_last_initial_diff_first(members)
@@ -1381,7 +1328,7 @@ def _scan(
 
     _banner(
         f"SUMMARY — {total} potential inconsistency group(s) found",
-        C.GREEN if total == 0 else C.YEL,
+        Colors.GREEN if total == 0 else Colors.YELLOW,
     )
 
     if not no_merge:

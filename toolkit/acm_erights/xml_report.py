@@ -39,12 +39,12 @@ Affiliation Similarity Assumptions:
 The command line is scripts/check_acm_xml.py.
 """
 
-import sys
 import xml.etree.ElementTree as ET
 from collections import defaultdict, Counter
 from pathlib import Path
 
 from ..affiliations import clean_affiliation_string
+from ..colors import Colors
 from .xml_aggregation import merge_quality_stats, merge_statistics
 from .xml_checks import (
     check_email_name_consistency,
@@ -72,52 +72,6 @@ try:
     TABULATE_AVAILABLE = True
 except ImportError:
     TABULATE_AVAILABLE = False
-
-
-# ANSI color codes for interactive mode
-class Colors:
-    """ANSI color codes for terminal output."""
-    RESET = '\033[0m'
-    BOLD = '\033[1m'
-    DIM = '\033[2m'
-
-    # Foreground colors
-    RED = '\033[91m'
-    GREEN = '\033[92m'
-    YELLOW = '\033[93m'
-    BLUE = '\033[94m'
-    MAGENTA = '\033[95m'
-    CYAN = '\033[96m'
-    WHITE = '\033[97m'
-
-    # Background colors
-    BG_RED = '\033[101m'
-    BG_GREEN = '\033[102m'
-    BG_YELLOW = '\033[103m'
-    BG_BLUE = '\033[104m'
-
-    @staticmethod
-    def disable():
-        """Disable colors (for non-TTY environments)."""
-        Colors.RESET = ''
-        Colors.BOLD = ''
-        Colors.DIM = ''
-        Colors.RED = ''
-        Colors.GREEN = ''
-        Colors.YELLOW = ''
-        Colors.BLUE = ''
-        Colors.MAGENTA = ''
-        Colors.CYAN = ''
-        Colors.WHITE = ''
-        Colors.BG_RED = ''
-        Colors.BG_GREEN = ''
-        Colors.BG_YELLOW = ''
-        Colors.BG_BLUE = ''
-
-
-# Detect if we're in a TTY (disable colors if not)
-if not sys.stdout.isatty():
-    Colors.disable()
 
 
 def build_paper_details(roots):
