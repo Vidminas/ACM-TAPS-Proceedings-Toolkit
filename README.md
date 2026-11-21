@@ -2,7 +2,7 @@
 
 This toolkit is for the **Proceedings Chair** of **CHIIR 2027**. It moves the data for accepted papers from EasyChair to ACM eRights and TAPS. It also makes the table of contents and the front matter.
 
-**Start with [`chiir2027_proceedings.ipynb`](chiir2027_proceedings.ipynb).** This notebook is the procedure. Do its steps in sequence during the proceedings period. Each step contains its instructions. The settings of each conference year are in a JSON file in the `conferences` folder, for example `conferences/chiir2027.json`. The notebook and the command line use the same file. For a new year, copy the file of the previous year and change it.
+**Start with [`proceedings.ipynb`](proceedings.ipynb).** This notebook is the procedure. Do its steps in sequence during the proceedings period. Each step contains its instructions. The settings of each conference year are in a JSON file in the `config` folder, for example `config/chiir2027.json`. The notebook and the command line use the same file. For a new year, copy the file of the previous year and change it. Then set `CONFIG_FILE` in step 2 of the notebook to the new file.
 
 | Step in the notebook | Result |
 |---|---|
@@ -44,7 +44,7 @@ To try the toolkit with invented data, do these steps:
 1. Make the invented data:
 
    ```bash
-   .venv/bin/python tests/fixtures/make_fixtures.py ~/CHIIR2027-demo
+   .venv/bin/python tests/make_fixtures.py ~/CHIIR2027-demo
    ```
 
 2. In step 1 of the notebook, set `DATA_DIR = Path.home() / "CHIIR2027-demo"`.
@@ -62,10 +62,12 @@ The toolkit includes these lessons:
 
 ## Command line
 
+The scripts are in the `scripts` folder. Run them from the root folder of the repository, with `python -m`. Each script shows its options with `--help`.
+
 The command line uses the same settings file as the notebook. The last cell of the notebook shows the command for your data. Use this command to do the export again without Jupyter. For example:
 
 ```bash
-python easychair_export.py --config conferences/chiir2027.json --input submission.csv author.csv --format csv --event_id 1234567 --submission_date 15-OCT-2026 --approval_date 01-DEC-2026 --output ~/CHIIR2027-proceedings/output/
+.venv/bin/python -m scripts.easychair_to_acm --config config/chiir2027.json --input submission.csv author.csv --format csv --event_id 1234567 --submission_date 15-OCT-2026 --approval_date 01-DEC-2026 --output ~/CHIIR2027-proceedings/output/
 ```
 
 These are the other formats:
@@ -74,31 +76,149 @@ These are the other formats:
 - `--format preview` for the heading preview
 - `--format txt` or `--format md` for a simple list of papers
 
-The `--output` path must be outside the repository. Use `--paper_id N` to export only paper N. To process an export of an earlier year, use the settings file of that year, for example `--config conferences/chiir2026.json`. The command compares each export with the EasyChair data. If it finds an error, the exit status is 1.
+The `--output` path must be outside the repository. Use `--paper_id N` to export only paper N. To process an export of an earlier year, use the settings file of that year, for example `--config config/chiir2026.json`. The command compares each export with the EasyChair data. If it finds an error, the exit status is 1.
 
 | Script | Function |
 |---|---|
-| `easychair_export.py` | Converts the EasyChair export to eRights CSV, ACM XML, a heading preview or a list |
-| `validate_acm_xml.py` | Analyzes ACM XML: contact authors, similar affiliations, authors with more than one identity, statistics (`--interactive`, `--output`) |
-| `generate_toc.py` | Converts the TAPS file `ExportMetadata.xlsx` to a table of contents (`.txt` and `.csv`) |
-| `scan_referees.py` | Merges and cleans the committee spreadsheets (`--layout` for the files of the year, `--mappings affiliations_mapping.json`) |
-| `referees_to_docx.py` | Converts committee sheets to a `.docx` file for the front matter (`--section "SHEET=Heading:"`) |
-| `papers_to_docx.py` | Converts ACM XML to a `.docx` list of accepted papers for the website |
+| `easychair_to_acm` | Converts the EasyChair export to eRights CSV, ACM XML, a heading preview or a list |
+| `check_acm_xml` | Analyzes ACM XML: contact authors, similar affiliations, authors with more than one identity, statistics (`--interactive`, `--output`) |
+| `taps_to_toc` | Converts the TAPS file `ExportMetadata.xlsx` to a table of contents (`.txt` and `.csv`) |
+| `scan_committee` | Merges and cleans the committee spreadsheets (`--layout` for the files of the year, `--mappings config/affiliations_mapping.json`) |
+| `committee_to_docx` | Converts committee sheets to a `.docx` file for the front matter (`--section "SHEET=Heading:"`) |
+| `papers_to_docx` | Converts ACM XML to a `.docx` list of accepted papers for the website |
 
 ## Repository layout
 
 ```
-chiir2027_proceedings.ipynb   procedure (start here)
-proceedings/                  library: config, models, loader, exporters, crosscheck, validation/
-*.py                          command-line scripts (see the table above)
-affiliations_mapping.json     optional map of affiliation names
-conferences/                  settings of each conference year (chiir2026.json, chiir2027.json)
+proceedings.ipynb             procedure (start here)
+config/                       settings of each conference year, the optional affiliation map,
+                              and README.md for both formats
+scripts/                      command-line scripts (see the table above)
+toolkit/                      library
+  easychair/                    read the EasyChair export, the yearly rules, the loader, committee files
+  acm_erights/                  eRights CSV and XML, cross-checks, analysis of eRights XML files
+  frontmatter/                  table of contents, Word lists of papers and of the committee
+  model.py                      Pydantic models: Author, Paper, Track, ProceedingsExport
+  affiliations.py               affiliation cleaning, checks and the affiliation map
+  previews.py                   heading previews, paper lists, summary
 templates/                    CHIIR 2026 front matter, for use as a starting point
-docs/                         how-it-works.md and reference documents
-tests/                        pytest tests; fixtures/make_fixtures.py makes invented EasyChair and TAPS data
+tests/                        pytest tests, in the same folders as toolkit/; make_fixtures.py makes invented EasyChair and TAPS data
 ```
 
-To run the tests, use `.venv/bin/python -m pytest`. The file `pytest.ini` sets the test folder and the import path. The document [`docs/how-it-works.md`](docs/how-it-works.md) gives the conversion rules: author sequence, contact author, more than one affiliation, affiliation checks and cross-checks.
+To run the tests, use `.venv/bin/python -m pytest`. The file `pytest.ini` sets the test folder and the import path.
+
+## How it works
+
+This section is for maintainers. For the procedure of each year, use the notebook.
+
+```
+EasyChair export ──► toolkit.easychair ──► ProceedingsExport ──► toolkit.acm_erights ──► eRights CSV / ACM XML
+ (xlsx or CSV pair)   (read, rules, load)    (toolkit.model)    └► toolkit.previews ──► heading preview, lists
+```
+
+After each export, `toolkit.acm_erights.crosscheck` compares the files with the EasyChair export.
+
+### Read the EasyChair data
+
+The function `read_easychair()` reads one of these two inputs:
+
+- The Excel workbook, with the sheets `Submissions` and `Authors`
+- The CSV pair, `submission.csv` and `author.csv`
+
+The function changes known column names to one set of names. For example, `Organization` in the CSV file becomes `Affiliation`, and `Corresponding author` becomes `Corresponding?`.
+
+The function reads CSV files with the UTF-8 encoding. If this encoding does not work, it uses the `mac_roman` encoding. Some EasyChair downloads use `mac_roman`.
+
+These values mark a corresponding author: `✔`, `yes`, `y`, `true`, `1` and `x`.
+
+### Accepted papers and paper types
+
+EasyChair keeps deleted submissions in the export, with a tick in the `Deleted` column. The loader and the cross-check remove these submissions first (`drop_deleted()`). The loader records how many it removed as the notice `deleted_submissions_skipped`.
+
+A submission is accepted if its `Decision` agrees with one of the `accepted_decisions`. The comparison ignores upper case and lower case.
+
+The paper type comes from the first `CategoryRule` that agrees with the submission. A rule compares the column exactly (`equals`), or finds text in it (`contains`, `contains_all`). For the format, see [config/README.md](config/README.md).
+
+`paper_type_overrides` gives the paper type of individual submissions, by submission number. The loader uses an override before the rules. Use the overrides when EasyChair has no field that shows the paper type. For example, the CHIIR 2027 tracks "Workshops & Tutorials" and "Demo, Design & Resource" each contain more than one paper type, so no rule applies to them.
+
+Each conference year has its own settings file in the `config` folder, for example `config/chiir2027.json`. The notebook (step 2) and `scripts/easychair_to_acm.py --config` read the same file. `ConferenceConfig.to_json()` writes this format.
+
+If an accepted paper agrees with no rule, the loader records the error `uncategorised`. That paper is not in the output files.
+
+The loader puts the papers into groups by paper type. The sequence of the groups is the sequence of `paper_types`.
+
+The event tracking number is the prefix of the paper type, followed by the EasyChair submission number. An example is `fp42`. This number does not change when you export the data again.
+
+### Author sequence
+
+The author rows in EasyChair are not always in the correct sequence. Thus, the loader uses the `Authors` column of the submission, for example `"A, B and C"`. It finds each author row by the full name. If the full name does not agree, it tries a partial name.
+
+If the loader cannot find an author in the `Authors` column, it puts that author last. It also records the warning `author_order_mismatch`.
+
+If there is no `Authors` column, the loader uses the sequence of the rows. It records a notice about this.
+
+### Contact author
+
+Each paper has one contact author. The loader selects the contact author in this sequence:
+
+1. The **first** author with the corresponding mark who has an email
+2. If there is no such author, the first author who has an email. The loader records the warning `contact_author_priority_2`.
+3. If no author has an email, the first author. The loader records the error `contact_author_priority_3`.
+
+If more than one author has the corresponding mark, the loader records the warning `multiple_corresponding`. This warning gives the name of the author who will receive the ACM emails.
+
+**NOTE:** The CHIIR 2026 converter kept all corresponding marks. Thus, ACM sent its emails to the last marked author.
+
+### Missing fields for authors with more than one paper
+
+The loader identifies one person by the first name, the last name and the email. If a field is empty in one paper, the loader copies the value from a different paper of the same person. This applies to these fields: email, country, affiliation and web page.
+
+The loader **never** replaces a value that is not empty. An author can have a different affiliation on each paper.
+
+### Affiliation checks
+
+TAPS writes the eRights affiliation in the paper heading. The function `affiliation_detail_problems()` finds affiliations that can give a bad heading. For each problem, the loader records the warning `affiliation_too_detailed`. These are the problems:
+
+- The affiliation has three or more parts with commas between them.
+- The affiliation has a department, then a university.
+- The affiliation contains words from a postal address, or a postcode.
+- The affiliation ends with the country of the author.
+- The affiliation contains `;`, `/` or `&`. These characters can show two or more institutions in one field.
+- The affiliation contains an email or a URL.
+- The affiliation has more than 100 characters.
+
+The file `affiliations_mapping.json` can replace full affiliation strings with a standard name. This function is optional. For its rules, see [config/README.md](config/README.md). The loader records each replacement as the notice `affiliation_canonicalised`.
+
+**NOTE:** The mapping file joins two institutions with ` & `. The affiliation check gives a warning for these affiliations. This is intentional, because TAPS prints the full string.
+
+### Severity levels
+
+| Severity | Meaning | Examples |
+|---|---|---|
+| error | You must correct it. The export ends with exit status 1. | `uncategorised`, `no_authors`, `contact_author_priority_3` |
+| warning | Examine it. | `affiliation_too_detailed`, `multiple_corresponding`, `invalid_email`, `name_consistency`, `missing_approval_date` |
+| info | It is usually correct. | The same name with different emails, `affiliation_canonicalised` |
+
+If an email is not valid, the loader does not remove the author. It removes the email and records the warning `invalid_email`.
+
+### Outputs
+
+- **eRights CSV:** This is the ACM Enhanced CSV format with 36 columns. It has no header row, the same as in 2026. There is one file for each paper type and one file, `All-Papers`, for all papers. The corresponding-author column contains `Y` or `N`. The dates use the format `DD-MON-YYYY`.
+- **ACM XML:** This is the Sheridan `erights_record` format. The institution is in `<affiliations><affiliation><institution>`.
+- **Heading preview:** There is one block for each paper. Each block shows the affiliation and email of each author, as the upload will show them. It also shows the contact author.
+
+### Cross-checks
+
+After each export, the function `check_xml_against_source()` reads the EasyChair export again. It makes sure of these conditions:
+
+- The XML contains all the accepted papers that have a paper type, and no other papers.
+- The author sequence agrees with `Submissions.Authors`.
+- The institutions and countries agree with the author rows.
+- Each paper has one contact author.
+
+The function `check_erights_csv()` makes sure that each row has 36 columns and that each paper has one `Y`.
+
+The script `scripts/check_acm_xml.py` does more analysis. It finds similar affiliation names and authors with more than one identity. It also calculates statistics. For its rules, see the docstrings of `toolkit/acm_erights/xml_checks.py` and `xml_statistics.py`.
 
 ## Troubleshooting
 
@@ -107,15 +227,15 @@ To run the tests, use `.venv/bin/python -m pytest`. The file `pytest.ini` sets t
 | The notebook finds no accepted papers. | The decision labels are not the same as `ACCEPTED_DECISIONS` in step 2. Compare them with the decision count that the notebook shows. |
 | The notebook shows the error `uncategorised`. | No category rule agrees with the track or form field of the paper. Add or change a `CategoryRule` in step 2. |
 | The script shows `UnicodeDecodeError`. | The CSV file has an unusual encoding. Save the CSV file again with the UTF-8 encoding. |
-| The table of contents step shows `Missing required columns`. | TAPS changed the column names. Compare the Excel column names with the names in `generate_toc.py`. |
+| The table of contents step shows `Missing required columns`. | TAPS changed the column names. Compare the Excel column names with the names in `toolkit/frontmatter/toc.py`. |
 | The page numbers in the table of contents are not correct. | Examine `ORDER ID` and `PDFPAGES` in TAPS. Then export the file from TAPS again. |
 
 ## Acknowledgements
 
 This toolkit uses the code of two earlier projects:
 
-- [**acm-proceedings**](https://github.com/MarwahAlaofi/acm-proceedings) by Oleg Zendel and Marwah Khaled Hasan Alaofi (SIGIR proceedings, MIT License, see `LICENSE-MIT-sigir`). The EasyChair loader with validation, the ACM XML exporter, `validate_acm_xml.py`, the referee scanner and the Word exports come from this project.
-- [**ACM-TAPS-Proceedings-Toolkit**](https://github.com/NeuraSearch/ACM-TAPS-Proceedings-Toolkit) by Niall McGuire and Yashar Moshfeghi (CHIIR 2026 proceedings). The eRights CSV format, the CHIIR category rules, `generate_toc.py`, the front-matter template and the procedure come from this project.
+- [**acm-proceedings**](https://github.com/MarwahAlaofi/acm-proceedings) by Oleg Zendel and Marwah Khaled Hasan Alaofi (SIGIR proceedings, MIT License, see `LICENSE-MIT-sigir`). The EasyChair loader with validation, the ACM XML exporter, the ACM XML report (`check_acm_xml`), the committee scanner and the Word exports come from this project.
+- [**ACM-TAPS-Proceedings-Toolkit**](https://github.com/NeuraSearch/ACM-TAPS-Proceedings-Toolkit) by Niall McGuire and Yashar Moshfeghi (CHIIR 2026 proceedings). The eRights CSV format, the CHIIR category rules, the table of contents (`taps_to_toc`), the front-matter template and the procedure come from this project.
 
 We also thank Maria Gäde. Her scripts for earlier CHIIR proceedings (EasyChair XML to ACM eRights) helped this work. This toolkit does not include code from these scripts.
 

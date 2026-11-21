@@ -219,5 +219,6 @@ __marimo__/
 *.docx
 !templates/*.docx
 referees/
+committee/
 output/
 .DS_Store
