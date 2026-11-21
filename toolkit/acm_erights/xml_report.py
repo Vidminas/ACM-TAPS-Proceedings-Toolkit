@@ -50,6 +50,7 @@ from .xml_checks import (
     check_email_name_consistency,
     check_name_capitalization,
     choose_representative_affiliation,
+    contact_author_problems,
     find_merged_authors,
     find_similar_affiliations,
     find_similar_affiliations_multi_file,
@@ -967,25 +968,14 @@ def write_statistics_report(output_prefix, merged_stats, similar_groups=None, to
 
 def validate_contact_authors(root):
     """
-    Validate that each paper has exactly one contact author.
+    Validate that each paper has exactly one contact author (the same check
+    as the cross-check after each export).
 
     Returns:
         tuple: (is_valid, issues) where is_valid is bool and issues is list of strings
     """
-    issues = []
-
-    for paper in root.findall("paper"):
-        paper_id = paper.findtext("event_tracking_number", "unknown")
-        paper_title = paper.findtext("paper_title", "")
-        authors = paper.findall(".//author")
-        contact_authors = [a for a in authors if a.findtext("contact_author") == "Y"]
-
-        if len(contact_authors) == 0:
-            issues.append(f"Paper {paper_id} ('{paper_title[:50]}...'): No contact author")
-        elif len(contact_authors) > 1:
-            issues.append(f"Paper {paper_id} ('{paper_title[:50]}...'): Multiple contact authors ({len(contact_authors)})")
-
-    return len(issues) == 0, issues
+    issues = contact_author_problems(root)
+    return not issues, issues
 
 
 def validate_data_quality(root):

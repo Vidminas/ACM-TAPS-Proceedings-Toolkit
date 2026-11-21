@@ -22,6 +22,7 @@ from ..affiliations import clean_affiliation_string
 from ..easychair.load import accepted_submissions
 from ..easychair.read import Source, clean_text, drop_deleted, read_easychair
 from ..easychair.rules import ConferenceConfig
+from .xml_checks import contact_author_problems
 
 
 def _norm(name: str) -> str:
@@ -67,9 +68,10 @@ def check_xml_against_source(
         accepted = accepted[accepted["#"].isin(set(paper_ids))]
     expected = {int(row["#"]): row for _, row in accepted.iterrows()}
 
-    problems: List[str] = []
+    root = ET.parse(xml_file).getroot()
+    problems: List[str] = contact_author_problems(root)
     found = set()
-    for paper in ET.parse(xml_file).getroot().findall("paper"):
+    for paper in root.findall("paper"):
         tracking = paper.findtext("event_tracking_number", "")
         digits = re.findall(r"\d+", tracking)
         if not digits:

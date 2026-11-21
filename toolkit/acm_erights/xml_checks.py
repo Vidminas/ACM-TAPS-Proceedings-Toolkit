@@ -159,6 +159,21 @@ from collections import defaultdict
 from toolkit.affiliations import clean_affiliation_string
 
 
+def contact_author_problems(root) -> list[str]:
+    """One problem for each <paper> that does not have exactly one contact author.
+
+    Used by the eRights XML report and by crosscheck.check_xml_against_source().
+    """
+    problems = []
+    for paper in root.findall("paper"):
+        count = sum(a.findtext("contact_author", "") == "Y" for a in paper.findall("authors/author"))
+        if count != 1:
+            tracking = paper.findtext("event_tracking_number", "unknown")
+            title = paper.findtext("paper_title", "")
+            problems.append(f"Paper {tracking} ('{title[:50]}'): {count} contact authors (expected exactly 1)")
+    return problems
+
+
 def check_name_capitalization(root):
     """
     Check if author names have proper capitalization (first letter capitalized).
