@@ -225,16 +225,6 @@ def _clean(value) -> str:
     return " ".join(str(value).split())
 
 
-def load_mappings(path: str) -> dict[str, str]:
-    """Load affiliation canonicalization mappings from a JSON file.
-
-    Expected shape: {"affiliations": {...}}. Keys are matched
-    case-insensitively against the whole stripped affiliation value. Uses the
-    same parser as the paper export, so both read the file identically.
-    """
-    return load_affiliation_mapping(path)
-
-
 def _fix_capitalization(name: str) -> str:
     """Title-case a name only if it is entirely lower-case or upper-case.
     Mixed-case strings (e.g., 'de Vries', 'McDonald') are left untouched.
@@ -1358,7 +1348,7 @@ def _scan(
     members = load_all(input_dir)
     aff_map: dict[str, str] = {}
     if mappings:
-        aff_map = load_mappings(mappings)
+        aff_map = load_affiliation_mapping(mappings)
         print(
             f"{C.DIM}Loaded {len(aff_map)} affiliation replacement(s) "
             f"from {mappings}{C.RESET}"

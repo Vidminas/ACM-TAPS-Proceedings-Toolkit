@@ -40,13 +40,11 @@ def test_one_clean_affiliation_string():
     assert clean_affiliation_string(" , Stanford University.") == "Stanford University"
 
 
-def test_committee_and_papers_read_the_mapping_identically(tmp_path):
+def test_mapping_keys_are_stripped_and_lower_case(tmp_path):
     import json
 
-    from toolkit.easychair import committee
     from toolkit.affiliations import load_affiliation_mapping
 
     path = tmp_path / "map.json"
     path.write_text(json.dumps({"affiliations": {" Adobe Inc. ": "Adobe", "MIT": "Massachusetts Institute of Technology"}}))
-    assert committee.load_mappings(str(path)) == load_affiliation_mapping(path) == {
-        "adobe inc.": "Adobe", "mit": "Massachusetts Institute of Technology"}
+    assert load_affiliation_mapping(path) == {"adobe inc.": "Adobe", "mit": "Massachusetts Institute of Technology"}
