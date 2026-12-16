@@ -7,7 +7,7 @@ run after every export. They catch problems in the conversion itself, as
 opposed to the data-quality issues reported by the loader.
 
 - check_xml_against_source: right set of papers, author order matches
-  Submissions.Authors, institutions/countries match the Authors rows,
+  Submissions.Authors, departments/institutions/countries match the Authors rows,
   exactly one contact author per paper.
 (check_erights_csv, in csv_export.py, checks the eRights CSV files.)
 
@@ -18,7 +18,7 @@ import re
 import xml.etree.ElementTree as ET
 from typing import Dict, List, Optional
 
-from ..affiliations import clean_affiliation_string
+from ..affiliations import split_affiliation
 from ..easychair.load import accepted_submissions
 from ..easychair.read import Source, clean_text, drop_deleted, read_easychair
 from ..easychair.rules import ConferenceConfig
@@ -102,12 +102,14 @@ def check_xml_against_source(
                 continue
             raw_affiliation = clean_text(row.get("Affiliation", ""))
             raw_affiliation = mapping.get(raw_affiliation.lower(), raw_affiliation)
-            raw_institution = clean_affiliation_string(raw_affiliation)
+            raw_department, raw_institution = split_affiliation(raw_affiliation)
+            department = author.findtext("affiliations/affiliation/department", "")
             institution = author.findtext("affiliations/affiliation/institution", "")
             # Empty source values may legitimately be filled from the same author's other papers
-            if raw_institution and institution != raw_institution:
+            if raw_institution and (department, institution) != (raw_department, raw_institution):
                 problems.append(
-                    f"Paper #{paper_id}, {name}: institution '{institution}' != EasyChair '{raw_institution}'"
+                    f"Paper #{paper_id}, {name}: department/institution '{department}' / '{institution}' "
+                    f"!= EasyChair '{raw_department}' / '{raw_institution}'"
                 )
             raw_country = clean_text(row.get("Country", ""))
             country = author.findtext("affiliations/affiliation/country", "")

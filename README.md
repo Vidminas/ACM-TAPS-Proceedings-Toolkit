@@ -177,7 +177,9 @@ The loader **never** replaces a value that is not empty. An author can have a di
 
 ### Affiliation checks
 
-TAPS writes the eRights affiliation in the paper heading. The function `affiliation_detail_problems()` finds affiliations that can give a bad heading. For each problem, the loader records the warning `affiliation_too_detailed`. These are the problems:
+TAPS writes the eRights affiliation in the paper heading. eRights has a field for the department and a field for the institution. The function `split_affiliation()` separates an affiliation that has two parts with a comma between them, where one part is clearly a department ("Department of", "School of", "Faculty of", "Institute of" or "... Department") and the other part is a university, a college, a company or a research organization. For example, the export writes "School of Computing Science, University of Glasgow" as the department "School of Computing Science" and the institution "University of Glasgow". The sequence of the two parts is not important. The export writes all other affiliations in the institution field, without change.
+
+The function `affiliation_detail_problems()` finds affiliations that can give a bad heading. For each problem, the loader records the warning `affiliation_too_detailed`. These are the problems:
 
 - The affiliation has three or more parts with commas between them.
 - The affiliation has a department, then a university.

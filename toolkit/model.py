@@ -29,7 +29,7 @@ from pydantic import BaseModel, ConfigDict, Field, field_validator, model_valida
 from datetime import datetime
 import re
 
-from .affiliations import affiliation_detail_problems
+from .affiliations import affiliation_detail_problems, split_affiliation
 
 
 class Author(BaseModel):
@@ -85,9 +85,19 @@ class Author(BaseModel):
         return str(v).strip()
 
     @property
+    def department(self) -> str:
+        """The department in the affiliation, or "" (see split_affiliation)."""
+        return split_affiliation(self.affiliation)[0]
+
+    @property
+    def institution(self) -> str:
+        """The cleaned affiliation without the department."""
+        return split_affiliation(self.affiliation)[1]
+
+    @property
     def full_name(self) -> str:
         """Get full name."""
-        return f"{self.first_name} {self.last_name}"
+        return f"{self.first_name} {self.last_name}".strip()
 
     @property
     def name_key(self) -> tuple:

@@ -62,7 +62,7 @@ Two scripts can use the file:
 
 Change each affiliation to the **university** or the **company or institute**.
 
-- **Remove departments.** Remove `Department of Computer Science`, `Faculty of Engineering`, `School of Information`, `Graduate School of Information Science`, `College of Information Science and Engineering`, `Dipartimento di Informatica` (an Italian department prefix) and similar text.
+- **Remove departments.** Remove `Department of Computer Science`, `Faculty of Engineering`, `School of Information`, `Graduate School of Information Science`, `College of Information Science and Engineering`, `Dipartimento di Informatica` (an Italian department prefix) and similar text. Without the map, the export writes a department in the eRights department field (see "Affiliation checks" in the top-level README). With the map, the department of a mapped affiliation is not in the export.
 - **Remove countries and cities** that are not part of the name of the institution. Examples:
   - `"Tongji University, Shanghai, China"` → `"Tongji University"`
   - `"Donghua University, Shanghai"` → `"Donghua University"`

@@ -15,7 +15,6 @@ import xml.etree.ElementTree as ET
 from datetime import datetime
 from typing import Optional
 
-from ..affiliations import clean_affiliation_string
 from ..model import ProceedingsExport
 
 
@@ -121,9 +120,9 @@ def export_to_xml(
                 affiliations_xml = ET.SubElement(author_xml, "affiliations")
                 affiliation_xml = ET.SubElement(affiliations_xml, "affiliation")
 
-                # No parsing - just map Affiliation to institution
-                ET.SubElement(affiliation_xml, "department").text = ""
-                ET.SubElement(affiliation_xml, "institution").text = clean_affiliation_string(author.affiliation)
+                # "Department, University" goes into two fields (see split_affiliation)
+                ET.SubElement(affiliation_xml, "department").text = author.department
+                ET.SubElement(affiliation_xml, "institution").text = author.institution
                 ET.SubElement(affiliation_xml, "city").text = ""
                 ET.SubElement(affiliation_xml, "state_province").text = ""
                 ET.SubElement(affiliation_xml, "country").text = author.country or ""

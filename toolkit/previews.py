@@ -13,7 +13,6 @@ import logging
 from pathlib import Path
 from typing import Dict, List, Literal, Optional
 
-from .affiliations import clean_affiliation_string
 from .model import ProceedingsExport
 
 
@@ -85,11 +84,11 @@ def heading_previews(export: ProceedingsExport) -> List[Dict[str, str]]:
                 "",
             ]
             for seq, author in enumerate(paper.authors, start=1):
-                institution = clean_affiliation_string(author.affiliation) or "(no affiliation)"
+                affiliation = ", ".join(filter(None, [author.department, author.institution])) or "(no affiliation)"
                 country = author.country or "(no country)"
                 marker = "   ← contact author (receives ACM emails)" if author is contact else ""
                 lines.append(f"  {seq}. {author.full_name}{marker}")
-                lines.append(f"     {institution}, {country}")
+                lines.append(f"     {affiliation}, {country}")
                 lines.append(f"     {author.email or '(no email)'}")
             previews.append({
                 "paper_id": str(paper.submission_id),

@@ -18,7 +18,6 @@ from collections import defaultdict
 from pathlib import Path
 from typing import Dict, List, Optional
 
-from ..affiliations import clean_affiliation_string
 from ..easychair.rules import ConferenceConfig
 from ..model import Author, Paper, ProceedingsExport
 from .xml_export import format_date
@@ -55,8 +54,8 @@ def erights_row(event_id: str, paper: Paper, author: Author, seq: int) -> List[s
         "",                                         # 13 ACM client number
         "",                                         # 14 ORCID
         author.email or "",                         # 15 Email
-        "",                                         # 16 Department/school/lab
-        clean_csv_text(clean_affiliation_string(author.affiliation)),  # 17 Institution
+        clean_csv_text(author.department),          # 16 Department/school/lab
+        clean_csv_text(author.institution),         # 17 Institution
         "",                                         # 18 City
         "",                                         # 19 State/province
         author.country or "",                       # 20 Country

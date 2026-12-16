@@ -2,7 +2,9 @@
 Affiliation helpers
 ===================
 
-- clean_affiliation_string: the exporters use it for each institution.
+- clean_affiliation_string: strips stray punctuation from an affiliation.
+- split_affiliation: separates a department from the institution, for the
+  department and institution fields of eRights.
 - affiliation_detail_problems: finds affiliations that give a bad TAPS heading.
 - load_affiliation_mapping: reads config/affiliations_mapping.json (for its
   rules, see config/README.md).
@@ -11,7 +13,7 @@ Affiliation helpers
 import json
 import re
 from pathlib import Path
-from typing import Dict, List, Optional, Union
+from typing import Dict, List, Optional, Tuple, Union
 
 
 def clean_affiliation_string(affiliation_str: Optional[str]) -> str:
@@ -64,7 +66,8 @@ _UNIT_WORDS = re.compile(r"\b(department|dept\.?|school|faculty|institute|centre
 
 
 _ORGANISATION_WORDS = re.compile(
-    r"universit|college|polytechnic|inc\b|ltd\b|gmbh|corporation|research", re.IGNORECASE
+    r"universit|college|polytechnic|institute of technology|academy|inc\b|ltd\b|gmbh|corporation|research",
+    re.IGNORECASE,
 )
 
 
@@ -72,6 +75,52 @@ _POSTCODE =re.compile(r"\b\d{4,6}\b|\b[A-Z]{1,2}\d[A-Z\d]?\s*\d[A-Z]{2}\b")
 
 
 MAX_AFFILIATION_LENGTH = 100
+
+
+# Clear parts of an organisation. "Group", "Centre", "... Institute" and "...
+# School" are not here: they can be independent (Ant Group, Alan Turing Institute).
+_DEPARTMENT = re.compile(r"^(the\s+)?(graduate\s+)?(department|dept|school|faculty|institute\s+of)\b"
+                         r"|\b(department|dept\.?|faculty)$", re.IGNORECASE)
+
+
+# "Alibaba Group, Inc": the second part is not an organisation on its own
+_LEGAL_SUFFIX = re.compile(r"^(inc|ltd|gmbh|corporation)\.?$", re.IGNORECASE)
+
+
+def _is_department(part: str) -> bool:
+    return bool(_DEPARTMENT.search(part)) and not _ORGANISATION_WORDS.search(part)
+
+
+def _is_organisation(part: str) -> bool:
+    return bool(_ORGANISATION_WORDS.search(part)) and not _LEGAL_SUFFIX.search(part)
+
+
+def split_affiliation(affiliation: Optional[str]) -> Tuple[str, str]:
+    """
+    Split an affiliation into (department, institution).
+
+    The split occurs only for two parts with a comma between them, where one
+    part is clearly a department ("Department of", "School of", "Faculty of",
+    "Institute of", "... Department") and the other part is an organisation
+    (university, college, company or research organisation):
+
+    - "School of Computing Science, University of Glasgow"
+      -> ("School of Computing Science", "University of Glasgow")
+    - "University of Glasgow, School of Computing Science" -> the same
+    - "University of Glasgow" -> ("", "University of Glasgow")
+
+    All other affiliations stay in the institution, without change. A centre,
+    group or institute can be independent, so it is not separated.
+    """
+    cleaned = clean_affiliation_string(affiliation)
+    parts = [p.strip() for p in cleaned.split(",")]
+    if len(parts) == 2 and all(parts):
+        first, second = parts
+        if _is_department(first) and _is_organisation(second):
+            return first, second
+        if _is_department(second) and _is_organisation(first):
+            return second, first
+    return "", cleaned
 
 
 def affiliation_detail_problems(affiliation: Optional[str], country: Optional[str] = None) -> List[str]:
