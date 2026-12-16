@@ -192,8 +192,8 @@ def _fix_capitalization(name: str) -> str:
     if not name:
         return name
     if name.islower() or name.isupper():
-        # capwords-style: title-case each whitespace-separated token
-        return " ".join(p[:1].upper() + p[1:].lower() for p in name.split())
+        # Capital after a space, hyphen, apostrophe or full stop (Smith-Jones, O'Brien, J.R.)
+        return re.sub(r"(^|[\s\-‐'’.])(\w)", lambda m: m[1] + m[2].upper(), " ".join(name.split()).lower())
     return name
 
 
