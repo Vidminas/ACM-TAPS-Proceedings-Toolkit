@@ -192,7 +192,7 @@ def main(argv=None):
             if not args.no_validation:
                 paper_ids = [args.paper_id] if args.paper_id is not None else None
                 crosscheck_ok = report_crosscheck(
-                    check_xml_against_source(source, config, args.output, paper_ids, mapping), logger
+                    check_xml_against_source(source, config, args.output, paper_ids, mapping, args.track), logger
                 )
         elif args.format == "csv":
             written = export_to_erights_csv(export, args.output, args.event_id, config, logger=logger)

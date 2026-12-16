@@ -48,6 +48,7 @@ def check_xml_against_source(
     xml_file,
     paper_ids=None,
     affiliation_mapping: Optional[Dict[str, str]] = None,
+    track_filter: Optional[str] = None,
 ) -> List[str]:
     """
     Compare an ACM XML file with the EasyChair export it was made from.
@@ -55,12 +56,15 @@ def check_xml_against_source(
     Args:
         paper_ids: restrict the expected set (e.g. a single re-issued paper)
         affiliation_mapping: the same mapping passed to the loader, if any
+        track_filter: the same track passed to the loader, if any
     """
     mapping = affiliation_mapping or {}
     submissions_df, authors_df = read_easychair(source)
     submissions_df, _ = drop_deleted(submissions_df)
+    if track_filter:
+        submissions_df = submissions_df[submissions_df["Track name"] == track_filter]
     accepted = accepted_submissions(submissions_df, config)
-    accepted = accepted[accepted.apply(lambda row: config.categorize(row) is not None, axis=1)]
+    accepted = accepted[[config.categorize(row) is not None for _, row in accepted.iterrows()]]
     if paper_ids is not None:
         accepted = accepted[accepted["#"].isin(set(paper_ids))]
     expected = {int(row["#"]): row for _, row in accepted.iterrows()}

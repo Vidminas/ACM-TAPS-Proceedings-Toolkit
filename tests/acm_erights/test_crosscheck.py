@@ -63,3 +63,9 @@ def test_same_name_coauthors_and_single_names_pass(tmp_path):
     source, xml_file = exported(tmp_path, [submission(1, authors="Wei Li, Wei Li and Suharto")], authors)
     assert check_xml_against_source(source, CONFIG, xml_file) == []
     assert "Suharto" in xml_file.read_text(encoding="utf-8")
+
+
+def test_track_filter_limits_the_expected_papers(tmp_path):
+    source, xml_file = exported(tmp_path, [submission(1), submission(2, "Industry")], track_filter="Short")
+    assert check_xml_against_source(source, CONFIG, xml_file, track_filter="Short") == []
+    assert "missing from XML" in check_xml_against_source(source, CONFIG, xml_file)[0]
