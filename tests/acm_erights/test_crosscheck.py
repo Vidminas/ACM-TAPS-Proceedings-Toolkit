@@ -42,3 +42,24 @@ def test_contact_author_problems_needs_exactly_one_contact_per_paper():
     problems = contact_author_problems(root)
     assert [p.split()[1] for p in problems] == ["fp2", "fp3"]
     assert "0 contact authors" in problems[0] and "2 contact authors" in problems[1]
+
+
+def exported(tmp_path, submissions, authors=None, **options):
+    """(source, XML file) for a small export."""
+    source = write_export(tmp_path, submissions, authors)
+    export = load_easychair_data(source, CONFIG, **options)
+    export_to_xml(export, str(tmp_path / "out.xml"))
+    return source, tmp_path / "out.xml"
+
+
+def submission(number, track="Short", authors="Ann Lee"):
+    return {"#": number, "Track name": track, "Title": "T", "Authors": authors, "Decision": "accept"}
+
+
+def test_same_name_coauthors_and_single_names_pass(tmp_path):
+    authors = [author_row(1, "Wei", "Li", "a@x.org"),
+               {**author_row(1, "Wei", "Li", "B@y.org", False), "Affiliation": "V"},
+               author_row(1, "", "Suharto", "s@x.org", False)]
+    source, xml_file = exported(tmp_path, [submission(1, authors="Wei Li, Wei Li and Suharto")], authors)
+    assert check_xml_against_source(source, CONFIG, xml_file) == []
+    assert "Suharto" in xml_file.read_text(encoding="utf-8")

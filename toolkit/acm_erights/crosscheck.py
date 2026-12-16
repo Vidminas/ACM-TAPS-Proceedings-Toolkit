@@ -16,6 +16,7 @@ Each returns a list of problem strings (empty means the check passed).
 
 import re
 import xml.etree.ElementTree as ET
+from collections import defaultdict
 from typing import Dict, List, Optional
 
 from ..affiliations import split_affiliation
@@ -89,13 +90,18 @@ def check_xml_against_source(
             )
 
         rows = authors_df[authors_df["Submission #"] == paper_id]
-        raw = {normalize(f"{clean_text(r['First name'])} {clean_text(r['Last name'])}"): r for _, r in rows.iterrows()}
+        raw = defaultdict(list)  # two co-authors can have the same name
+        for _, r in rows.iterrows():
+            raw[normalize(f"{clean_text(r['First name'])} {clean_text(r['Last name'])}")].append(r)
         if len(rows) != len(xml_authors):
             problems.append(f"Paper #{paper_id}: {len(xml_authors)} authors in XML, {len(rows)} in EasyChair")
         for name, author in zip(names, xml_authors):
-            row = raw.get(name)
-            if row is None:
+            same_name = raw[name]
+            if not same_name:
                 continue
+            email = author.findtext("email_address", "")
+            position = next((i for i, r in enumerate(same_name) if normalize(clean_text(r["Email"])) == email), 0)
+            row = same_name.pop(position)
             raw_affiliation = clean_text(row.get("Affiliation", ""))
             raw_affiliation = mapping.get(raw_affiliation.lower(), raw_affiliation)
             raw_department, raw_institution = split_affiliation(raw_affiliation)
