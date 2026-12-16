@@ -7,7 +7,20 @@ with the documented behaviour.
 import unittest
 import xml.etree.ElementTree as ET
 
+import pytest
+
+from scripts import check_acm_xml
 from toolkit.acm_erights.xml_checks import find_similar_affiliations, merge_author_identities
+
+
+@pytest.mark.parametrize("files", [1, 2])
+def test_report_on_a_file_without_papers_fails_without_a_crash(tmp_path, capsys, files):
+    empty = tmp_path / "empty.xml"
+    empty.write_text("<erights_record/>", encoding="utf-8")
+    assert check_acm_xml.main([str(empty)] * files + ["--output", str(tmp_path / "report")]) == 1
+    printed = capsys.readouterr()
+    assert "CRITICAL ERROR" not in printed.err
+    assert "0 (0.0%)" in printed.out
 
 
 class TestAuthorIdentityMerging(unittest.TestCase):

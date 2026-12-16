@@ -604,7 +604,7 @@ def write_validation_report(output_prefix, file_results, merged_quality, all_val
             ["Missing first names", merged_quality['missing_first_names']],
             ["Missing last names", merged_quality['missing_last_names']],
             ["", ""],
-            ["Papers with missing data", f"{merged_quality['papers_with_missing_data']} ({merged_quality['papers_with_missing_data']/merged_quality['total_papers']*100:.1f}%)"],
+            ["Papers with missing data", missing_data_share(merged_quality)],
         ]
 
         f.write(tabulate(quality_table, tablefmt="plain"))
@@ -941,14 +941,22 @@ def write_statistics_report(output_prefix, merged_stats, similar_groups=None, to
 
 def validate_contact_authors(root):
     """
-    Validate that each paper has exactly one contact author (the same check
-    as the cross-check after each export).
+    Validate that there are papers and that each has exactly one contact
+    author (the same check as the cross-check after each export).
 
     Returns:
         tuple: (is_valid, issues) where is_valid is bool and issues is list of strings
     """
     issues = contact_author_problems(root)
+    if root.find("paper") is None:
+        issues.append("The file has no papers")
     return not issues, issues
+
+
+def missing_data_share(quality_stats):
+    """Number and percentage of the papers with missing data, for example "2 (10.0%)"."""
+    count, total = quality_stats["papers_with_missing_data"], quality_stats["total_papers"]
+    return f"{count} ({count / total * 100 if total else 0:.1f}%)"
 
 
 def validate_data_quality(root):
@@ -1041,7 +1049,7 @@ def print_data_quality(stats, papers_with_issues):
     print(f"  • Missing first names: {stats['missing_first_names']}")
     print(f"  • Missing last names: {stats['missing_last_names']}")
     print()
-    print(f"Papers with missing data: {stats['papers_with_missing_data']} ({stats['papers_with_missing_data']/stats['total_papers']*100:.1f}%)")
+    print(f"Papers with missing data: {missing_data_share(stats)}")
 
     if papers_with_issues and len(papers_with_issues) <= 10:
         print("\nPapers with issues:")
@@ -1272,7 +1280,7 @@ def validate_multiple_files(xml_files, output_prefix=None, top_k=20, interactive
         print(f"  • Missing first names: {merged_quality['missing_first_names']}")
         print(f"  • Missing last names: {merged_quality['missing_last_names']}")
         print()
-        print(f"Papers with missing data: {merged_quality['papers_with_missing_data']} ({merged_quality['papers_with_missing_data']/merged_quality['total_papers']*100:.1f}%)")
+        print(f"Papers with missing data: {missing_data_share(merged_quality)}")
         print("=" * 80)
 
         # Similar affiliations (multi-file analysis)
