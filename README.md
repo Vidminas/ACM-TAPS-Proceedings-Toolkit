@@ -141,7 +141,7 @@ The paper type comes from the first `CategoryRule` that agrees with the submissi
 
 `paper_type_overrides` gives the paper type of individual submissions, by submission number. The loader uses an override before the rules. Use the overrides when EasyChair has no field that shows the paper type. For example, the CHIIR 2027 tracks "Workshops & Tutorials" and "Demo, Design & Resource" each contain more than one paper type, so no rule applies to them.
 
-Each conference year has its own settings file in the `config` folder, for example `config/chiir2027.json`. The notebook (step 2) and `scripts/easychair_to_acm.py --config` read the same file. `ConferenceConfig.to_json()` writes this format.
+Each conference year has its own settings file in the `config` folder, for example `config/chiir2027.json`. The notebook (step 2) and `scripts/easychair_to_acm.py --config` read the same file.
 
 If an accepted paper agrees with no rule, the loader records the error `uncategorised`. That paper is not in the output files.
 

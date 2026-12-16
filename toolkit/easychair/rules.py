@@ -171,15 +171,3 @@ class ConferenceConfig(BaseModel):
     @classmethod
     def from_json(cls, path) -> "ConferenceConfig":
         return cls.model_validate(json.loads(Path(path).read_text(encoding="utf-8")))
-
-    def to_json(self, path) -> None:
-        """Write compact JSON: defaults left out, one paper type or rule per line."""
-        data = self.model_dump(exclude_defaults=True)
-        lines = []
-        for key, value in data.items():
-            if isinstance(value, list) and value and isinstance(value[0], dict):
-                items = ",\n".join(f"    {json.dumps(item, ensure_ascii=False)}" for item in value)
-                lines.append(f'  "{key}": [\n{items}\n  ]')
-            else:
-                lines.append(f'  "{key}": {json.dumps(value, ensure_ascii=False)}')
-        Path(path).write_text("{\n" + ",\n".join(lines) + "\n}\n", encoding="utf-8")

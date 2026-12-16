@@ -2,10 +2,12 @@
 and gives the expected paper type for each known track, and paper_type_overrides
 splits one EasyChair track into several paper types."""
 
+import json
+
 import pytest
 from pydantic import ValidationError
 
-from make_fixtures import REPO_ROOT as ROOT
+from make_fixtures import CONFIG_2027, REPO_ROOT as ROOT
 from make_fixtures import fixture_config, issues, papers, write_export
 from toolkit import ConferenceConfig, check_xml_against_source, export_to_xml, load_easychair_data
 
@@ -101,6 +103,7 @@ def test_overrides_must_use_known_paper_types():
         fixture_config(overrides={10: "Panel"})
 
 
-def test_overrides_survive_the_json_round_trip(tmp_path):
-    fixture_config(overrides={10: "Workshop"}).to_json(tmp_path / "config.json")
+def test_override_keys_from_json_become_submission_numbers(tmp_path):
+    data = {**json.loads(CONFIG_2027.read_text(encoding="utf-8")), "paper_type_overrides": {"10": "Workshop"}}
+    (tmp_path / "config.json").write_text(json.dumps(data), encoding="utf-8")
     assert ConferenceConfig.from_json(tmp_path / "config.json").paper_type_overrides == {10: "Workshop"}

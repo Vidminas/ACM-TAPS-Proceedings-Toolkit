@@ -2,7 +2,6 @@ pandas>=2.2           # 2.2+ for the calamine Excel engine
 openpyxl>=3.0         # writing .xlsx
 python-calamine>=0.2  # reading .xlsx: EasyChair workbooks break openpyxl
 pydantic>=2.0
-email-validator>=2.0
 tabulate>=0.9         # formatted reports from scripts/check_acm_xml.py --output
 pycountry>=22.0       # country name normalisation in validation statistics
 python-docx>=1.0      # Word output (paper list, committee list)

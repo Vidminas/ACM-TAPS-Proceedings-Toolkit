@@ -115,16 +115,7 @@ def _sheet_sort_key(item: tuple[str, str]) -> tuple:
     return (track_idx, role_idx, track, role)
 
 
-# Fields displayed for each member record, in canonical order.
-DISPLAY_FIELDS = (
-    "first_name",
-    "middle_name",
-    "last_name",
-    "email",
-    "affiliation",
-    "country",
-    "role",
-)
+# Short labels of the member fields in the report.
 FIELD_LABELS = {
     "first_name": "first",
     "middle_name": "middle",

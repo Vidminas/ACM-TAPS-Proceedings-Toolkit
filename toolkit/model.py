@@ -235,11 +235,6 @@ class Track(BaseModel):
         """Get total author count across all papers."""
         return sum(p.author_count for p in self.papers)
 
-    @property
-    def papers_with_missing_affiliations(self) -> int:
-        """Count papers with missing affiliations."""
-        return sum(1 for p in self.papers if p.has_missing_affiliations)
-
     def __str__(self) -> str:
         return f"{self.section_name} ({self.paper_count} papers)"
 
