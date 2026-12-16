@@ -35,6 +35,7 @@ from pathlib import Path
 
 from toolkit import (
     ConferenceConfig,
+    check_csv_against_source,
     check_erights_csv,
     check_xml_against_source,
     export_preview,
@@ -187,10 +188,10 @@ def main(argv=None):
         )
 
         crosscheck_ok = True
+        paper_ids = [args.paper_id] if args.paper_id is not None else None
         if args.format == "xml":
             export_to_xml(export, args.output, source=args.source, logger=logger)
             if not args.no_validation:
-                paper_ids = [args.paper_id] if args.paper_id is not None else None
                 crosscheck_ok = report_crosscheck(
                     check_xml_against_source(source, config, args.output, paper_ids, mapping, args.track), logger
                 )
@@ -198,7 +199,8 @@ def main(argv=None):
             written = export_to_erights_csv(export, args.output, args.event_id, config, logger=logger)
             if not args.no_validation:
                 crosscheck_ok = report_crosscheck(
-                    [p for path in written.values() for p in check_erights_csv(path)], logger
+                    [p for path in written.values() for p in check_erights_csv(path)]
+                    + check_csv_against_source(source, config, written["All"], paper_ids, mapping, args.track), logger
                 )
         elif args.format == "preview":
             export_preview(export, args.output, logger=logger)

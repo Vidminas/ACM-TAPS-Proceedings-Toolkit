@@ -17,7 +17,7 @@ Usage:
     export_to_xml(export, "output.xml")
 """
 
-from .acm_erights.crosscheck import check_xml_against_source
+from .acm_erights.crosscheck import check_csv_against_source, check_xml_against_source
 from .acm_erights.csv_export import check_erights_csv, export_to_erights_csv
 from .acm_erights.xml_export import export_to_xml
 from .affiliations import affiliation_detail_problems, load_affiliation_mapping
@@ -45,6 +45,7 @@ __all__ = [
     "Track",
     "ValidationIssue",
     "affiliation_detail_problems",
+    "check_csv_against_source",
     "check_erights_csv",
     "check_xml_against_source",
     "export_preview",

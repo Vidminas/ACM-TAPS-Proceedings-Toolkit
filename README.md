@@ -211,11 +211,11 @@ If an email is not valid, the loader does not remove the author. It removes the 
 
 ### Cross-checks
 
-After each export, the function `check_xml_against_source()` reads the EasyChair export again. It makes sure of these conditions:
+After each export, the function `check_xml_against_source()` (for the CSV files, `check_csv_against_source()`) reads the EasyChair export again. It makes sure of these conditions:
 
-- The XML contains all the accepted papers that have a paper type, and no other papers.
+- The output contains all the accepted papers that have a paper type, and no other papers.
 - The author sequence agrees with `Submissions.Authors`.
-- The institutions and countries agree with the author rows.
+- The departments, institutions and countries agree with the author rows.
 - Each paper has one contact author.
 
 The function `check_erights_csv()` makes sure that each row has 36 columns and that each paper has one `Y`.
