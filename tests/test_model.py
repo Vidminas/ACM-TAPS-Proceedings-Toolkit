@@ -182,5 +182,5 @@ def test_apostrophe_email_keeps_its_owner_as_contact_author():
         Author(first_name="Sean", last_name="O'Brien", email="sean.o'brien@example.ie", is_corresponding=True),
         Author(first_name="Ann", last_name="Lee", email="ann@example.org", is_corresponding=True),
     ]
-    paper = Paper(submission_id=1, title="T", authors=authors, track_name="t", section_name="", paper_type="Full Paper")
+    paper = make_paper(authors)
     assert [a.full_name for a in paper.corresponding_authors] == ["Sean O'Brien"]

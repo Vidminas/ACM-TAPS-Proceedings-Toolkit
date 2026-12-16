@@ -170,21 +170,11 @@ def issues(export, category) -> list:
 
 def write_fixtures(out_dir) -> dict:
     """Write export.xlsx, submission.csv, author.csv and ExportMetadata.xlsx; return their paths."""
-    out = Path(out_dir)
-    out.mkdir(parents=True, exist_ok=True)
-    paths = {
-        "xlsx": out / "export.xlsx",
-        "submission_csv": out / "submission.csv",
-        "author_csv": out / "author.csv",
-        "taps_xlsx": out / "ExportMetadata.xlsx",
-    }
-    with pd.ExcelWriter(paths["xlsx"]) as writer:
-        submissions_frame().to_excel(writer, sheet_name="Submissions", index=False)
-        authors_frame().to_excel(writer, sheet_name="Authors", index=False)
-    submissions_frame().to_csv(paths["submission_csv"], index=False)
-    authors_frame(csv_variant=True).to_csv(paths["author_csv"], index=False)
-    taps_frame().to_excel(paths["taps_xlsx"], index=False)
-    return paths
+    xlsx = write_export(out_dir, submissions_frame(), authors_frame(), fmt="xlsx")
+    submission_csv, author_csv = write_export(out_dir, submissions_frame(), authors_frame(csv_variant=True))
+    taps_xlsx = Path(out_dir) / "ExportMetadata.xlsx"
+    taps_frame().to_excel(taps_xlsx, index=False)
+    return {"xlsx": xlsx, "submission_csv": submission_csv, "author_csv": author_csv, "taps_xlsx": taps_xlsx}
 
 
 if __name__ == "__main__":

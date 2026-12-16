@@ -21,12 +21,8 @@ from typing import Dict, List, Optional
 from ..affiliations import split_affiliation
 from ..easychair.load import accepted_submissions
 from ..easychair.read import Source, clean_text, drop_deleted, read_easychair
-from ..easychair.rules import ConferenceConfig
+from ..easychair.rules import ConferenceConfig, normalize
 from .xml_checks import contact_author_problems
-
-
-def _norm(name: str) -> str:
-    return " ".join(str(name).lower().split())
 
 
 def names_in_order(names: List[str], authors_str: str) -> bool:
@@ -35,7 +31,7 @@ def names_in_order(names: List[str], authors_str: str) -> bool:
     previous one. Searching the text, rather than splitting it on commas,
     keeps names that contain a comma (e.g. 'Martin King, Jr.') intact.
     """
-    text = _norm(authors_str)
+    text = normalize(authors_str)
     position = 0
     for name in names:
         found = text.find(name, position)
@@ -84,7 +80,7 @@ def check_xml_against_source(
             continue
 
         xml_authors = paper.findall("authors/author")
-        names = [_norm(f"{a.findtext('first_name', '')} {a.findtext('last_name', '')}") for a in xml_authors]
+        names = [normalize(f"{a.findtext('first_name', '')} {a.findtext('last_name', '')}") for a in xml_authors]
 
         authors_str = expected[paper_id].get("Authors", "")
         if isinstance(authors_str, str) and authors_str.strip() and not names_in_order(names, authors_str):
@@ -93,7 +89,7 @@ def check_xml_against_source(
             )
 
         rows = authors_df[authors_df["Submission #"] == paper_id]
-        raw = {_norm(f"{clean_text(r['First name'])} {clean_text(r['Last name'])}"): r for _, r in rows.iterrows()}
+        raw = {normalize(f"{clean_text(r['First name'])} {clean_text(r['Last name'])}"): r for _, r in rows.iterrows()}
         if len(rows) != len(xml_authors):
             problems.append(f"Paper #{paper_id}: {len(xml_authors)} authors in XML, {len(rows)} in EasyChair")
         for name, author in zip(names, xml_authors):
