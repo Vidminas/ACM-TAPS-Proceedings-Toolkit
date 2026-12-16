@@ -62,14 +62,10 @@ def style_run(run, font_name, size, *, bold=False, italic=False):
 def format_name(row: pd.Series) -> str:
     """Join ``first [middle] last`` from an Excel row into a single string.
 
-    Middle name is included only when present and non-empty (NaN-safe).
+    Empty cells are left out (NaN-safe): some people have only one name.
     """
-    parts = [str(row["first name"]).strip()]
-    middle = row.get("middle name")
-    if pd.notna(middle) and str(middle).strip():
-        parts.append(str(middle).strip())
-    parts.append(str(row["last name"]).strip())
-    return " ".join(parts)
+    parts = [row["first name"], row.get("middle name"), row["last name"]]
+    return " ".join(str(p).strip() for p in parts if pd.notna(p) and str(p).strip())
 
 
 def format_affiliation(row: pd.Series) -> str:

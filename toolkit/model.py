@@ -37,12 +37,12 @@ class Author(BaseModel):
     Author information with validation.
 
     Validates:
-    - Names are not empty or whitespace-only
+    - At least one of the first name and the last name is not empty
     - Email format (if provided)
     - Affiliation cleaning
     """
-    first_name: str = Field(..., min_length=1, description="Author's first name")
-    last_name: str = Field(..., min_length=1, description="Author's last name")
+    first_name: str = Field("", description="Author's first name (empty for a single name)")
+    last_name: str = Field("", description="Author's last name (empty for a single name)")
     email: Optional[str] = Field(None, description="Author's email address")
     affiliation: Optional[str] = Field(None, description="Author's affiliation/institution")
     country: Optional[str] = Field(None, description="Author's country")
@@ -52,13 +52,12 @@ class Author(BaseModel):
     # Internal fields for tracking
     person_id: Optional[int] = Field(None, description="EasyChair person ID")
 
-    @field_validator('first_name', 'last_name')
-    @classmethod
-    def validate_name_not_empty(cls, v: str) -> str:
-        """Ensure names are not just whitespace."""
-        if not v or not v.strip():
+    @model_validator(mode='after')
+    def validate_name_not_empty(self):
+        """Some people have only one name, so one of the two can be empty."""
+        if not self.full_name:
             raise ValueError("Name cannot be empty or whitespace-only")
-        return v.strip()
+        return self
 
     @field_validator('email')
     @classmethod

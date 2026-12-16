@@ -29,3 +29,11 @@ def test_missing_affiliation_is_omitted_not_nan(tmp_path):
     out = tmp_path / "committee.docx"
     write_committee_docx([("PC:", rows)], str(out))
     assert committee_text(out) == ["PC:    Ana Ruiz"]
+
+
+def test_single_name_is_not_nan(tmp_path):
+    rows = pd.DataFrame([{"first name": None, "last name": "Suharto", "affiliation": "V"},
+                         {"first name": "Madonna", "last name": float("nan"), "affiliation": "U"}])
+    out = tmp_path / "committee.docx"
+    write_committee_docx([("PC:", rows)], str(out))
+    assert committee_text(out) == ["PC:    Suharto (V)", "Madonna (U)"]

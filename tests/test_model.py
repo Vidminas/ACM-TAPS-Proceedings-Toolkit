@@ -35,9 +35,14 @@ def test_valid_author():
     assert author.email == "john.doe@example.com"
 
 
-def test_empty_first_name_is_rejected():
+def test_author_can_have_a_single_name():
+    assert Author(first_name="", last_name="Suharto").full_name == "Suharto"
+    assert Author(first_name="Suharto", last_name=" ").full_name == "Suharto"
+
+
+def test_author_without_a_name_is_rejected():
     with pytest.raises(ValidationError):
-        Author(first_name="", last_name="Doe", email="john.doe@example.com")
+        Author(first_name=" ", last_name="", email="john.doe@example.com")
 
 
 def test_invalid_email_is_rejected():
