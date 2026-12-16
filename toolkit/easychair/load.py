@@ -217,7 +217,11 @@ def load_easychair_data(
     logger.info(f"Found {len(submissions_df)} accepted submissions")
 
     if len(submissions_df) == 0:
-        logger.warning("No accepted submissions found! Check the accepted decisions in the config.")
+        found = ", ".join(f"{d} ({n})" for d, n in export.decision_counts.items()) or "no submissions"
+        message = (f"No accepted submissions. Decisions found: {found}. "
+                   f"The config accepts: {', '.join(config.accepted_decisions)}")
+        logger.error(message)
+        export.add_issue("error", "no_accepted_papers", message)
         return export
 
     # Clean text fields
