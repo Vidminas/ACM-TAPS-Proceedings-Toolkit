@@ -128,8 +128,9 @@ def affiliation_detail_problems(affiliation: Optional[str], country: Optional[st
     Reasons why an affiliation may print as more than authors expect.
 
     TAPS prints the eRights affiliation in the paper heading, so anything
-    beyond the institution (department, address, country, a second
-    institution) ends up there too.
+    beyond the institution (address, country, a second institution) ends up
+    there too. A department that split_affiliation() can separate goes into
+    the department field and is not a problem.
     """
     if not affiliation:
         return []
@@ -137,8 +138,9 @@ def affiliation_detail_problems(affiliation: Optional[str], country: Optional[st
     parts = [p.strip() for p in affiliation.split(",") if p.strip()]
     if len(parts) >= 3:
         problems.append(f"{len(parts)} comma-separated parts")
-    elif len(parts) == 2 and _UNIT_WORDS.search(parts[0]) and _ORGANISATION_WORDS.search(parts[1]):
-        problems.append("includes a department/school")
+    elif (len(parts) == 2 and not split_affiliation(affiliation)[0]
+          and any(_UNIT_WORDS.search(x) and _is_organisation(y) for x, y in (parts, parts[::-1]))):
+        problems.append("may include a department or a second institution that the export cannot separate")
     if _ADDRESS_WORDS.search(affiliation):
         problems.append("looks like a postal address")
     if _POSTCODE.search(affiliation):

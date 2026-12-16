@@ -3,7 +3,7 @@ the split into department and institution."""
 
 import pytest
 
-from toolkit.affiliations import clean_affiliation_string, split_affiliation
+from toolkit.affiliations import affiliation_detail_problems, clean_affiliation_string, split_affiliation
 
 
 # --- Cleaning before export -------------------------------------------------
@@ -56,6 +56,12 @@ def test_split_affiliation(affiliation, expected):
     assert split_affiliation(affiliation) == expected
 
 
+def test_a_department_that_splits_is_not_a_problem():
+    assert affiliation_detail_problems("School of Computing Science, University of Glasgow", "UK") == []
+    assert affiliation_detail_problems("School of Research Methods, University of X") == [
+        "may include a department or a second institution that the export cannot separate"]
+
+
 @pytest.mark.parametrize("affiliation", [
     "Max Planck Institute for Informatics, Saarland University",
     "University of Glasgow, Alan Turing Institute",
@@ -64,6 +70,7 @@ def test_split_affiliation(affiliation, expected):
 ])
 def test_independent_organisations_are_not_departments(affiliation):
     assert split_affiliation(affiliation) == ("", affiliation)
+    assert affiliation_detail_problems(affiliation)
 
 
 def test_company_suffix_is_not_an_institution():

@@ -182,7 +182,7 @@ TAPS writes the eRights affiliation in the paper heading. eRights has a field fo
 The function `affiliation_detail_problems()` finds affiliations that can give a bad heading. For each problem, the loader records the warning `affiliation_too_detailed`. These are the problems:
 
 - The affiliation has three or more parts with commas between them.
-- The affiliation has a department, then a university.
+- The affiliation has an organization and a school, institute, center, lab or group that can be independent, for example "Alan Turing Institute". `split_affiliation()` does not separate them.
 - The affiliation contains words from a postal address, or a postcode.
 - The affiliation ends with the country of the author.
 - The affiliation contains `;`, `/` or `&`. These characters can show two or more institutions in one field.
