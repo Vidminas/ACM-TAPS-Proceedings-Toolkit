@@ -160,6 +160,7 @@ def main(argv=None):
         expected_ext = ".txt" if args.format == "preview" else f".{args.format}"
         if not args.output.endswith(expected_ext):
             args.output = f"{args.output}{expected_ext}"
+        Path(args.output).parent.mkdir(parents=True, exist_ok=True)
         log_file = args.output + ".log"
 
     logger = setup_logging(log_file)
