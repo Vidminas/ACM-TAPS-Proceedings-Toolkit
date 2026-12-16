@@ -2,41 +2,13 @@
 ACM XML report
 ==============
 
-This module performs comprehensive validation and statistical analysis on ACM XML files.
+Examines one or more ACM XML files. It prints the problems in the data, the
+similar affiliations, the authors with more than one identity and the
+statistics. It can also write these reports to files, or start an interactive
+mode.
 
-Features:
-- Validates XML structure and data quality
-- Checks contact author constraints (exactly one per paper)
-- Completes missing author fields (--complete-fields):
-  - Fills affiliations, countries, departments across papers for same author
-  - Only fills empty fields (never overwrites existing values)
-  - Handles multiple affiliations/countries per author
-- Merges duplicate author identities (prevents double-counting same person):
-  1. Exact email match (case-insensitive) → same author (highest confidence)
-  2. Exact full name match + missing email → same author (medium confidence)
-  3. Same name + different emails → NOT merged (likely different people)
-- Generates detailed statistics (papers per track, authors, affiliations)
-- Identifies most prolific authors, affiliations, and countries
-- Reports missing data (emails, affiliations, etc.)
-- Detects similar affiliations using three-tier matching:
-  1. Known aliases (whitelist)
-  2. Email domain matching (primary signal, institutional domains only)
-  3. String similarity + distinctive token matching (fallback)
-- Outputs formatted reports with configurable top-k limits
-- Interactive mode for exploring statistics
-
-Author Identity Assumptions:
-- Same email (non-empty) → same author (handles name variations, typos)
-- Same full name → same author (handles missing/different emails)
-- Prevents counting same person multiple times across papers
-
-Affiliation Similarity Assumptions:
-- Authors from same institution typically share same email domain
-- Institutional subdomains normalized (student.X.edu → X.edu)
-- Public email domains excluded (gmail.com, yahoo.com, acm.org, etc.)
-- False positive prevention: matching email domains require basic similarity check
-
-The command line is scripts/check_acm_xml.py.
+For the rules, see the docstrings of xml_checks.py and xml_statistics.py. The
+command line is scripts/check_acm_xml.py.
 """
 
 import xml.etree.ElementTree as ET
@@ -50,6 +22,7 @@ from .xml_checks import (
     check_email_name_consistency,
     check_name_capitalization,
     choose_representative_affiliation,
+    complete_author_fields,
     contact_author_problems,
     find_merged_authors,
     find_similar_affiliations,
@@ -1392,7 +1365,6 @@ def complete_fields_in_file(xml_file, output_file=None):
 
     # Complete fields
     print("\nCompleting missing author fields...")
-    from .xml_checks import complete_author_fields
     stats = complete_author_fields(root)
 
     # Print statistics

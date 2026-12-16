@@ -62,6 +62,7 @@ Change these values in the code if the results are not correct:
 
 from collections import defaultdict, Counter
 from toolkit.affiliations import clean_affiliation_string
+from .xml_checks import find_similar_affiliations, merge_author_identities, merge_similar_affiliation_counts
 
 try:
     import pycountry
@@ -280,9 +281,6 @@ def generate_statistics(root):
     Returns:
         dict: Statistics including papers per track, authors, affiliations, countries
     """
-    # Import merge function
-    from toolkit.acm_erights.xml_checks import merge_author_identities
-
     papers_by_track = defaultdict(int)
     papers_by_type = defaultdict(int)
     author_paper_count = defaultdict(list)
@@ -451,9 +449,6 @@ def print_statistics(stats_data, root=None, similar_groups=None):
         root: Optional XML root element for similarity analysis (single file mode)
         similar_groups: Optional pre-computed similar affiliations (multi-file mode)
     """
-    # Import here to avoid circular dependency
-    from toolkit.acm_erights.xml_checks import find_similar_affiliations, merge_similar_affiliation_counts
-
     papers_by_track = stats_data["papers_by_track"]
     papers_by_type = stats_data["papers_by_type"]
     author_paper_count = stats_data["author_paper_count"]

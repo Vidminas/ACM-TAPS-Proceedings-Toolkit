@@ -6,6 +6,8 @@ Each paper counts one time only, also if it occurs in more than one file.
 
 from collections import defaultdict, Counter
 
+from .xml_checks import merge_author_identities
+
 
 def merge_statistics(all_stats):
     """
@@ -20,9 +22,6 @@ def merge_statistics(all_stats):
     Returns:
         dict: Aggregated statistics with merged author identities
     """
-    # Import merge function
-    from toolkit.acm_erights.xml_checks import merge_author_identities
-
     merged = {
         "papers_by_track": defaultdict(int),
         "papers_by_type": defaultdict(int),
