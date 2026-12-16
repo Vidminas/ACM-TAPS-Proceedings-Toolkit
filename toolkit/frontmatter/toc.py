@@ -46,7 +46,7 @@ def parse_other_authors(other_authors_str) -> list[str]:
     authors = []
     for entry in str(other_authors_str).split("!;!"):
         if "!~!" in entry:
-            name = entry.split("!~!")[0].strip()
+            name = clean_html_entities(entry.split("!~!")[0]).strip()
             if name:
                 authors.append(name)
     return authors

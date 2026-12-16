@@ -3,7 +3,7 @@
 import pandas as pd
 import pytest
 
-from toolkit.frontmatter.toc import generate_toc
+from toolkit.frontmatter.toc import generate_toc, parse_other_authors
 
 
 def taps_export(tmp_path, rows):
@@ -26,3 +26,7 @@ def test_blank_page_count_names_the_paper(tmp_path):
     path = taps_export(tmp_path, [row(1, "B", 10), row(2, "C", None)])
     with pytest.raises(ValueError, match="Paper 2"):
         generate_toc(path, str(tmp_path / "toc"))
+
+
+def test_html_entities_in_coauthor_names_are_decoded():
+    assert parse_other_authors("Andr&#x00E9; B!~!Uni!;!J&#x00F6;rg A!~!Uni") == ["André B", "Jörg A"]
