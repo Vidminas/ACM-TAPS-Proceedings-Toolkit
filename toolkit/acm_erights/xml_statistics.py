@@ -87,14 +87,20 @@ except ImportError:
 #   weight=1 → score=1.1 points per paper
 #   weight=0 → score=1.0 points per paper
 #
+# The names must agree with "paper_types" in config/*.json. The other names
+# occur in the XML files of other conferences.
+#
 # Default weights:
 PAPER_TYPE_WEIGHTS = {
     "Full Research Paper": 5,    # 1.5 points
     "Full Paper": 5,              # 1.5 points (variant name)
     "Perspective Paper": 5,       # 1.5 points
-    "Doctoral Abstract": 1,       # 1.1 points
-    "Tutorial Paper": 2,          # 1.2 points
-    "Workshop Summary": 2,        # 1.2 points
+    "Doctoral Consortium": 1,     # 1.1 points
+    "Doctoral Abstract": 1,       # 1.1 points (variant name)
+    "Tutorial": 2,                # 1.2 points
+    "Tutorial Paper": 2,          # 1.2 points (variant name)
+    "Workshop": 2,                # 1.2 points
+    "Workshop Summary": 2,        # 1.2 points (variant name)
     # Papers not listed above use DEFAULT_PAPER_WEIGHT
 }
 
@@ -421,7 +427,7 @@ def calculate_author_score(papers):
     - Full Research Paper (weight=5): 1.5 points per paper
     - Perspective Paper (weight=5): 1.5 points per paper
     - Tutorial/Workshop (weight=2): 1.2 points per paper
-    - Doctoral Abstract (weight=1): 1.1 points per paper
+    - Doctoral Consortium/Abstract (weight=1): 1.1 points per paper
     - Other types (weight=3): 1.3 points per paper
 
     Args:

@@ -8,9 +8,12 @@ import unittest
 import xml.etree.ElementTree as ET
 
 import pytest
+from make_fixtures import CONFIG_2027
 
 from scripts import check_acm_xml
+from toolkit import ConferenceConfig
 from toolkit.acm_erights.xml_checks import find_similar_affiliations, merge_author_identities
+from toolkit.acm_erights.xml_statistics import calculate_author_score
 
 
 @pytest.mark.parametrize("files", [1, 2])
@@ -21,6 +24,12 @@ def test_report_on_a_file_without_papers_fails_without_a_crash(tmp_path, capsys,
     printed = capsys.readouterr()
     assert "CRITICAL ERROR" not in printed.err
     assert "0 (0.0%)" in printed.out
+
+
+def test_author_score_uses_the_paper_type_names_of_the_config():
+    scores = {t.name: calculate_author_score([("1", t.name)]) for t in ConferenceConfig.from_json(CONFIG_2027).paper_types}
+    assert scores == {"Full Paper": 1.5, "Short Paper": 1.3, "Demonstration Paper": 1.3, "Industry Paper": 1.3,
+                      "Doctoral Consortium": 1.1, "Tutorial": 1.2, "Workshop": 1.2}
 
 
 class TestAuthorIdentityMerging(unittest.TestCase):
