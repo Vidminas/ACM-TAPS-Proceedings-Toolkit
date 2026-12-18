@@ -40,6 +40,14 @@ def test_author_can_have_a_single_name():
     assert Author(first_name="Suharto", last_name=" ").full_name == "Suharto"
 
 
+def test_a_single_name_goes_in_the_last_name():
+    """ACM eRights rejects an author without a last name."""
+    author = Author(first_name="Suharto", last_name="")
+    assert (author.first_name, author.last_name) == ("", "Suharto")
+    author.email = "s@example.org"  # validate_assignment runs the check again
+    assert (author.first_name, author.last_name) == ("", "Suharto")
+
+
 def test_author_without_a_name_is_rejected():
     with pytest.raises(ValidationError):
         Author(first_name=" ", last_name="", email="john.doe@example.com")

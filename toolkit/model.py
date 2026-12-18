@@ -42,7 +42,7 @@ class Author(BaseModel):
     - Affiliation cleaning
     """
     first_name: str = Field("", description="Author's first name (empty for a single name)")
-    last_name: str = Field("", description="Author's last name (empty for a single name)")
+    last_name: str = Field("", description="Author's last name (the name of a person with a single name)")
     email: Optional[str] = Field(None, description="Author's email address")
     affiliation: Optional[str] = Field(None, description="Author's affiliation/institution")
     country: Optional[str] = Field(None, description="Author's country")
@@ -54,9 +54,15 @@ class Author(BaseModel):
 
     @model_validator(mode='after')
     def validate_name_not_empty(self):
-        """Some people have only one name, so one of the two can be empty."""
+        """
+        Some people have only one name. ACM wants it in the last name, with an
+        empty first name (an empty last name gives an eRights upload error).
+        """
         if not self.full_name:
             raise ValueError("Name cannot be empty or whitespace-only")
+        if not self.last_name.strip():
+            # Not by assignment: validate_assignment would check the half-done swap
+            self.__dict__.update(first_name="", last_name=self.first_name)
         return self
 
     @field_validator('email')
