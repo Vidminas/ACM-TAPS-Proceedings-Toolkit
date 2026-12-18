@@ -413,6 +413,40 @@ def _parse_date(value) -> Optional[datetime]:
         return None
 
 
+def _record_acm_author_problems(paper: Paper, export: ProceedingsExport) -> None:
+    """
+    Record what eRights rejects or ACM asks authors to correct: two authors of
+    one paper with the same email (an upload error), and a name that is not in
+    mixed case (ACM wants 'Ana Silva', not 'ANA SILVA' or 'ana silva').
+    """
+    seen = {}
+    for author in paper.authors:
+        if not author.email:
+            continue
+        if author.email in seen:
+            export.add_issue(
+                "error",
+                "duplicate_author_email",
+                f"{seen[author.email]} and {author.full_name} have the same email {author.email}; "
+                f"eRights needs a different email for each author of a paper",
+                paper_id=paper.submission_id,
+                author_name=author.full_name,
+            )
+        else:
+            seen[author.email] = author.full_name
+    for author in paper.authors:
+        letters = [c for c in author.full_name if c.isalpha() and c.lower() != c.upper()]
+        if len(letters) > 1 and (all(c.isupper() for c in letters) or all(c.islower() for c in letters)):
+            export.add_issue(
+                "warning",
+                "name_not_mixed_case",
+                f"'{author.full_name}' is not in mixed case; ACM wants names such as 'Ana Silva' "
+                f"unless the author asks for another form",
+                paper_id=paper.submission_id,
+                author_name=author.full_name,
+            )
+
+
 def build_author(
     author_row: pd.Series,
     submission_id: int,
@@ -622,6 +656,8 @@ def load_paper_from_submission(
             submitted_date=submitted_date,
             approval_date=approval_date,
         )
+
+        _record_acm_author_problems(paper, export)
 
         # Several people marked corresponding: only the first one (with an
         # email) gets the ACM emails. Record it so the chair knows who that is.

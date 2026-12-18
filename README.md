@@ -197,8 +197,8 @@ The file `affiliations_mapping.json` can replace full affiliation strings with a
 
 | Severity | Meaning | Examples |
 |---|---|---|
-| error | You must correct it. The export ends with exit status 1. | `no_accepted_papers`, `uncategorised`, `no_authors`, `contact_author_priority_3` |
-| warning | Examine it. | `affiliation_too_detailed`, `multiple_corresponding`, `invalid_email`, `name_consistency`, `missing_approval_date` |
+| error | You must correct it. The export ends with exit status 1. | `no_accepted_papers`, `uncategorised`, `no_authors`, `contact_author_priority_3`, `duplicate_author_email` |
+| warning | Examine it. | `affiliation_too_detailed`, `multiple_corresponding`, `invalid_email`, `name_consistency`, `missing_approval_date`, `name_not_mixed_case` |
 | info | It is usually correct. | The same name with different emails, `affiliation_canonicalised` |
 
 If an email is not valid, the loader does not remove the author. It removes the email and records the warning `invalid_email`.

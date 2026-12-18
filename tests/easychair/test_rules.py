@@ -8,7 +8,7 @@ import pytest
 from pydantic import ValidationError
 
 from make_fixtures import CONFIG_2027, REPO_ROOT as ROOT
-from make_fixtures import fixture_config, issues, papers, write_export
+from make_fixtures import author_row, fixture_config, issues, papers, write_export
 from toolkit import ConferenceConfig, check_xml_against_source, export_to_xml, load_easychair_data
 
 
@@ -130,3 +130,11 @@ def test_export_writes_the_acm_type_and_keeps_the_section(tmp_path):
     assert {(p.findtext("section"), p.findtext("paper_type")) for p in root.findall("paper")} == {
         ("Workshops", "extended abstract"), ("Tutorials", "tutorial"), ("Short Papers", "short paper")}
 
+
+def test_loader_reports_shared_emails_and_names_not_in_mixed_case(tmp_path):
+    source = write_export(tmp_path, [
+        {"#": 12, "Track name": "Short", "Title": "P", "Authors": "Ann Lee, BO CHEN", "Decision": "accept"},
+    ], [author_row(12), author_row(12, first="BO", last="CHEN", email="ANN@x.org", corresponding=False)])
+    export = load_easychair_data(source, fixture_config(overrides={}))
+    assert [i.author_name for i in issues(export, "duplicate_author_email")] == ["BO CHEN"]
+    assert [i.author_name for i in issues(export, "name_not_mixed_case")] == ["BO CHEN"]
