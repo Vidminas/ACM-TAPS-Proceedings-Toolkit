@@ -6,7 +6,7 @@ The files for the ACM eRights upload, and the analysis of eRights XML files.
 
 Upload files:
 
-- csv_export.py: the eRights CSV (36 columns, no header row), one file for
+- csv_export.py: the eRights CSV (35 columns, no header row), one file for
   each paper type and one for all papers, and check_erights_csv()
 - xml_export.py: the Sheridan 'erights_record' XML
 - crosscheck.py: compares the XML with the EasyChair export after each export

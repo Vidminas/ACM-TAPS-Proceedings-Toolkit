@@ -104,16 +104,48 @@ def test_erights_csv(xlsx_export, tmp_path):
         assert check_erights_csv(path) == []
     with open(written["All"], encoding="utf-8", newline="") as f:
         rows = list(csv.reader(f))
-    assert all(len(r) == 36 for r in rows)
+    assert all(len(r) == 35 for r in rows)
     paper1 = [r for r in rows if r[1] == "fp1"]
     assert [(r[5], r[7], r[9], r[10]) for r in paper1] == [
-        ("Ada", "Lovelace", "1", "N"),
-        ("Bram", "Visser", "2", "Y"),
-        ("Chen", "Wei", "3", "N"),
+        ("Ada", "Lovelace", "1", "no"),
+        ("Bram", "Visser", "2", "yes"),
+        ("Chen", "Wei", "3", "no"),
     ]
     # ACM's article type, not the name of the type in the proceedings
     assert paper1[0][0] == "1234567" and paper1[0][2] == "full paper" and paper1[0][25] == "Full Papers"
     assert {r[2] for r in rows} <= set(ACM_ARTICLE_TYPES)
+
+
+def test_erights_csv_follows_the_acm_field_rules(tmp_path):
+    from datetime import datetime
+
+    from toolkit.model import Author, Paper, ProceedingsExport, Track
+
+    paper = Paper(submission_id=7, title="Über Suche", track_name="T", section_name="Full Paper",
+                  paper_type="Full Paper", acm_type="full paper", event_tracking_number="fp7",
+                  submitted_date=datetime(2026, 4, 9), approval_date=datetime(2026, 11, 30),
+                  authors=[Author(first_name="Ayşe", last_name="", email="a@example.org", is_corresponding=True)])
+    export = ProceedingsExport(conference_name="X", tracks=[Track(original_name="T", section_name="Full Paper",
+                                                                  papers=[paper])])
+    written = export_to_erights_csv(export, tmp_path, "1234567", CONFIG)
+    with open(written["All"], encoding="utf-8", newline="") as f:
+        [row] = list(csv.reader(f))
+    assert row[3] == "&#220;ber Suche"
+    assert (row[5], row[7]) == ("", "Ay&#351;e")   # a single name goes in the last name
+    assert (row[31], row[32]) == ("04/09/2026", "11/30/2026")
+    assert check_erights_csv(written["All"]) == []
+
+
+def test_check_erights_csv_finds_upload_errors(tmp_path):
+    row = ["1", "fp1", "Full Paper", "T", "", "A", "", "", "", "1", "yes", "", "", "", "a@x.org"] + [""] * 20
+    second = row[:7] + ["B", "", "2", "no", "", "", "", "A@x.org"] + [""] * 20
+    path = tmp_path / "bad.csv"
+    with open(path, "w", encoding="utf-8", newline="") as f:
+        csv.writer(f).writerows([row, second])
+    problems = check_erights_csv(path)
+    assert any("'Full Paper' is not an ACM article type" in p for p in problems)
+    assert any("line 1: no last name" in p for p in problems)
+    assert any("two or more authors with the email a@x.org" in p for p in problems)
 
 
 def test_erights_csv_requires_event_id(xlsx_export, tmp_path):

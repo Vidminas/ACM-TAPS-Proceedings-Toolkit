@@ -8,7 +8,7 @@ This toolkit is for the **Proceedings Chair** of **CHIIR 2027**. It moves the da
 |---|---|
 | 1–3 Load and examine the EasyChair export | A count of the decisions, a count of papers for each paper type, and a list of problems to correct |
 | 4 Ask the authors to examine their headings | A heading preview for each paper and an email template |
-| 5 Make the eRights upload | eRights CSV files with 36 columns, ACM XML, the results of the cross-checks, and a list of accepted papers (`.docx`) |
+| 5 Make the eRights upload | eRights CSV files with 35 columns, ACM XML, the results of the cross-checks, and a list of accepted papers (`.docx`) |
 | 6 Send one paper again | CSV and XML for one paper, after ACM removes that paper from TAPS and eRights |
 | 7 Table of contents | A table of contents with page numbers, from the TAPS file `ExportMetadata.xlsx` |
 | 8 Front matter | Committee lists (`.docx`) and the front-matter template |
@@ -205,12 +205,26 @@ If an email is not valid, the loader does not remove the author. It removes the 
 
 ### Outputs
 
-- **eRights CSV:** This is the ACM Enhanced CSV format with 36 columns. It has no header row, the same as in 2026. There is one file for each paper type and one file, `All-Papers`, for all papers. The paper type column contains the ACM article type, for example `full paper`, and the section title contains the `heading` of the paper type in the config. The ACM Digital Library shows the papers under these section titles. The corresponding-author column contains `Y` or `N`. The dates use the format `DD-MON-YYYY`.
-- **ACM XML:** This is the Sheridan `erights_record` format. The institution is in `<affiliations><affiliation><institution>`. `<paper_type>` contains the ACM article type, and `<section>` contains the `heading` of the paper type in the config.
+- **eRights CSV:** This file has the 35 fields of the ACM document [Article Types for ACM Sponsored and ICPS Conference Proceedings](https://libraries.acm.org/binaries/content/assets/publications/taps/conferencepapertypes-csvfields-current.pdf) (version of 11 December 2026). It has no header row, the same as in 2026. There is one file for each paper type and one file, `All-Papers`, for all papers. The file obeys these rules of the ACM document:
+  - `paper_type` contains the ACM article type, for example `full paper`. The section title contains the `heading` of the paper type in the config, for example `Design Papers`. The ACM Digital Library shows the papers under these section titles.
+  - The contact-author column contains `yes` or `no`.
+  - The dates use the format `MM/DD/YYYY`.
+  - A person with one name has that name in `last_name` and an empty `first_name`.
+  - Each character that is not ASCII is a decimal HTML code, for example `&#287;` for `ğ`. ACM recommends this, because it does not convert all characters correctly.
+- **ACM XML:** This is the Sheridan `erights_record` format. The institution is in `<affiliations><affiliation><institution>`. `<paper_type>` contains the ACM article type, and `<section>` contains the `heading` of the paper type in the config. The XML keeps `Y` or `N` and the date format `DD-MON-YYYY`.
 
 #### ACM article types
 
 ACM accepts only the article types of its list, for example `full paper`, `short paper`, `demonstration`, `extended abstract` and `tutorial`. Each paper type in the config has an `acm_type` (see [config/README.md](config/README.md)). The config does not load if an `acm_type` is not in the list. The list is `ACM_ARTICLE_TYPES` in `toolkit/easychair/rules.py`. If ACM changes its document, change this list.
+
+#### Fields that EasyChair cannot supply
+
+The ACM document gives two more fields as required. The export cannot fill them, because the EasyChair export does not contain them:
+
+- `city`: the city of the affiliation.
+- `orcid`: the ORCID of the author.
+
+Ask ACM if the upload can have these fields empty. In 2026 the upload did not have them.
 - **Heading preview:** There is one block for each paper. Each block shows the affiliation and email of each author, as the upload will show them. It also shows the contact author.
 
 ### Cross-checks
@@ -222,7 +236,7 @@ After each export, the function `check_xml_against_source()` (for the CSV files,
 - The departments, institutions and countries agree with the author rows.
 - Each paper has one contact author.
 
-The function `check_erights_csv()` makes sure that each row has 36 columns and that each paper has one `Y`.
+The function `check_erights_csv()` makes sure that each row has 35 columns, that `paper_type` is an ACM article type, that each author has a last name, that each paper has one `yes`, and that the authors of a paper do not have the same email.
 
 The script `scripts/check_acm_xml.py` does more analysis. It finds similar affiliation names and authors with more than one identity. It also calculates statistics. For its rules, see the docstrings of `toolkit/acm_erights/xml_checks.py` and `xml_statistics.py`.
 

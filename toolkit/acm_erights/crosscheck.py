@@ -16,6 +16,7 @@ Each returns a list of problem strings (empty means the check passed).
 """
 
 import csv
+import html
 import re
 import xml.etree.ElementTree as ET
 from collections import defaultdict
@@ -96,6 +97,7 @@ def check_csv_against_source(
         for row in csv.reader(f):
             if len(row) != ERIGHTS_CSV_COLUMNS:
                 continue  # check_erights_csv() reports it
+            row = [html.unescape(value) for value in row]  # the CSV writes non-ASCII as &#NNN;
             _, _, authors = papers.setdefault(row[1], (row[1], row[3], []))
             authors.append({"name": normalize(f"{row[5]} {row[7]}"), "email": row[14],
                             "department": row[15], "institution": row[16], "country": row[19]})
