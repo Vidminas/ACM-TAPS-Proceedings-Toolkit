@@ -28,8 +28,9 @@ def test_report_on_a_file_without_papers_fails_without_a_crash(tmp_path, capsys,
 
 def test_author_score_uses_the_paper_type_names_of_the_config():
     scores = {t.name: calculate_author_score([("1", t.name)]) for t in ConferenceConfig.from_json(CONFIG_2027).paper_types}
-    assert scores == {"Full Paper": 1.5, "Short Paper": 1.3, "Demonstration Paper": 1.3, "Industry Paper": 1.3,
-                      "Doctoral Consortium": 1.1, "Tutorial": 1.2, "Workshop": 1.2}
+    assert scores == {"Full Paper": 1.5, "Short Paper": 1.3, "Demonstration Paper": 1.3, "Design Paper": 1.3,
+                      "Resource Paper": 1.3, "Industry Paper": 1.3, "Doctoral Consortium": 1.1, "Tutorial": 1.2,
+                      "Workshop": 1.2}
 
 
 class TestAuthorIdentityMerging(unittest.TestCase):

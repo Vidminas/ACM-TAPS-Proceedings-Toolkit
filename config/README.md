@@ -26,7 +26,7 @@ The notebook (step 2) and the command line read the same file. For a new year, c
 
 - **`accepted_decisions`:** The EasyChair decision labels of the papers to include. Upper case and lower case are not important.
 - **`paper_types`:** The names that ACM shows in eRights, in the sequence of the proceedings.
-  - `prefix` is the start of the event tracking number. For example, submission 42 of type `fp` becomes `fp42`.
+  - `prefix` is the start of the event tracking number. For example, submission 42 of type `fp` becomes `fp42`. Give each paper type a different prefix.
   - `heading` is the heading in the Word list of papers.
   - `file_stem` is the end of the name of the eRights CSV file, for example `CHIIR-2027-Full-Papers.csv`.
 - **`category_rules`:** The loader examines the rules from the top to the bottom. The first rule that agrees with the paper gives the paper type. `field` is an EasyChair column, for example `track name`. A rule has one of two kinds of condition:

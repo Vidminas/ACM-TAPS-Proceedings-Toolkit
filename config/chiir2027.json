@@ -6,6 +6,8 @@
     {"name": "Full Paper", "prefix": "fp", "heading": "Full Papers", "file_stem": "Full-Papers"},
     {"name": "Short Paper", "prefix": "sp", "heading": "Short Papers", "file_stem": "Short-Papers"},
     {"name": "Demonstration Paper", "prefix": "dp", "heading": "Demonstrations", "file_stem": "Demonstrations"},
+    {"name": "Design Paper", "prefix": "ds", "heading": "Design Papers", "file_stem": "Design-Papers"},
+    {"name": "Resource Paper", "prefix": "rp", "heading": "Resource Papers", "file_stem": "Resource-Papers"},
     {"name": "Industry Paper", "prefix": "ip", "heading": "Industry Papers", "file_stem": "Industry-Papers"},
     {"name": "Doctoral Consortium", "prefix": "dc", "heading": "Doctoral Consortium", "file_stem": "Doctoral-Consortium"},
     {"name": "Tutorial", "prefix": "tp", "heading": "Tutorials", "file_stem": "Tutorials"},
@@ -16,5 +18,31 @@
     {"field": "track name", "equals": ["Short"], "paper_type": "Short Paper"},
     {"field": "track name", "equals": ["Industry"], "paper_type": "Industry Paper"},
     {"field": "track name", "equals": ["DC"], "paper_type": "Doctoral Consortium"}
-  ]
+  ],
+  "paper_type_overrides": {
+    "10": "Workshop",
+    "24": "Demonstration Paper",
+    "197": "Tutorial",
+    "198": "Workshop",
+    "200": "Workshop",
+    "205": "Tutorial",
+    "208": "Workshop",
+    "217": "Demonstration Paper",
+    "223": "Demonstration Paper",
+    "236": "Demonstration Paper",
+    "241": "Demonstration Paper",
+    "244": "Design Paper",
+    "245": "Design Paper",
+    "252": "Demonstration Paper",
+    "254": "Demonstration Paper",
+    "263": "Demonstration Paper",
+    "265": "Demonstration Paper",
+    "267": "Demonstration Paper",
+    "269": "Demonstration Paper",
+    "281": "Design Paper",
+    "291": "Demonstration Paper",
+    "313": "Demonstration Paper",
+    "316": "Demonstration Paper",
+    "320": "Demonstration Paper"
+  }
 }
