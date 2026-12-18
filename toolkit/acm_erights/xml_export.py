@@ -90,7 +90,7 @@ def export_to_xml(
             paper_xml = ET.SubElement(root, "paper")
 
             # Paper metadata
-            ET.SubElement(paper_xml, "paper_type").text = paper.paper_type
+            ET.SubElement(paper_xml, "paper_type").text = paper.acm_type
             ET.SubElement(paper_xml, "art_submission_date").text = format_date(paper.submitted_date)
             ET.SubElement(paper_xml, "art_approval_date").text = format_date(paper.approval_date)
             ET.SubElement(paper_xml, "paper_title").text = paper.title

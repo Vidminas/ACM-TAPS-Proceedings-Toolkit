@@ -12,8 +12,8 @@ Usage:
     config = ConferenceConfig(
         name="CHIIR", year=2027,
         accepted_decisions=["accept", "probably accept"],
-        paper_types=[PaperType(name="Full Paper", prefix="fp", heading="Full Papers",
-                               file_stem="Full-Papers")],
+        paper_types=[PaperType(name="Full Paper", acm_type="full paper", prefix="fp",
+                               heading="Full Papers", file_stem="Full-Papers")],
         category_rules=[CategoryRule(field="form fields",
                                      contains=["(category) full paper"],
                                      paper_type="Full Paper")],
@@ -24,7 +24,18 @@ import json
 from pathlib import Path
 from typing import Dict, List, Optional
 
-from pydantic import BaseModel, ConfigDict, Field, PrivateAttr, model_validator
+from pydantic import BaseModel, ConfigDict, Field, PrivateAttr, field_validator, model_validator
+
+# The article types that ACM eRights accepts for conference proceedings
+# ("Article Types for ACM Sponsored and ICPS Conference Proceedings", 11 Dec 2026:
+# https://libraries.acm.org/binaries/content/assets/publications/taps/conferencepapertypes-csvfields-current.pdf).
+# ACM accepts no other values.
+ACM_ARTICLE_TYPES = (
+    "abstract", "brief-report", "course", "demonstration", "editorial", "extended abstract",
+    "full paper", "introduction", "invited talk", "invited talk abstract", "keynote", "obituary",
+    "oration", "panel", "plenary talk", "poster", "prefatory", "short paper", "technical note",
+    "tutorial", "work-in-progress",
+)
 
 
 def normalize(text) -> str:
@@ -33,11 +44,19 @@ def normalize(text) -> str:
 
 
 class PaperType(BaseModel):
-    """An ACM paper type, in the order it should appear in the proceedings."""
-    name: str = Field(..., description="ACM paper type, exactly as uploaded to eRights")
+    """A paper type of the conference, in the order it should appear in the proceedings."""
+    name: str = Field(..., description="Name of the type in the proceedings, e.g. 'Design Paper'")
+    acm_type: str = Field(..., description="ACM article type for eRights, one of ACM_ARTICLE_TYPES")
     prefix: str = Field(..., description="Event tracking number prefix, e.g. 'fp' -> fp123")
     heading: Optional[str] = Field(None, description="Section heading for lists/ToC (defaults to name)")
     file_stem: Optional[str] = Field(None, description="Per-type CSV file name part (defaults to name)")
+
+    @field_validator("acm_type")
+    @classmethod
+    def acm_accepts_type(cls, value: str) -> str:
+        if value not in ACM_ARTICLE_TYPES:
+            raise ValueError(f"'{value}' is not an ACM article type. Use one of: {', '.join(ACM_ARTICLE_TYPES)}")
+        return value
 
     @property
     def display_heading(self) -> str:
@@ -144,6 +163,14 @@ class ConferenceConfig(BaseModel):
     def type_order(self, name: str) -> int:
         names = [t.name for t in self.paper_types]
         return names.index(name) if name in names else len(names)
+
+    def heading_for(self, name: str) -> str:
+        paper_type = self.paper_type(name)
+        return paper_type.display_heading if paper_type else name
+
+    def acm_type_for(self, name: str) -> str:
+        paper_type = self.paper_type(name)
+        return paper_type.acm_type if paper_type else ""
 
     def prefix_for(self, name: str) -> str:
         paper_type = self.paper_type(name)

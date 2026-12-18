@@ -41,7 +41,7 @@ def erights_row(event_id: str, paper: Paper, author: Author, seq: int) -> List[s
     return [
         event_id,                                   # 1  Event ID
         paper.event_tracking_number or str(paper.submission_id),  # 2  Paper ID
-        paper.paper_type,                           # 3  Paper type
+        paper.acm_type,                             # 3  Paper type (ACM article type)
         clean_csv_text(paper.title),                # 4  Title
         "",                                         # 5  Prefix
         clean_csv_text(author.first_name),          # 6  First name

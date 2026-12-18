@@ -87,20 +87,27 @@ except ImportError:
 #   weight=1 → score=1.1 points per paper
 #   weight=0 → score=1.0 points per paper
 #
-# The names must agree with "paper_types" in config/*.json. The other names
+# The score uses the <section> of a paper if it is in this list, else its
+# <paper_type>. The toolkit writes the heading of the paper type in the
+# config (e.g. "Workshops") as the section and the ACM article type (e.g.
+# "extended abstract") as the paper type, so the list must contain the
+# "heading" of each of the "paper_types" in config/*.json. The other names
 # occur in the XML files of other conferences.
 #
 # Default weights:
 PAPER_TYPE_WEIGHTS = {
     "Full Research Paper": 5,    # 1.5 points
     "Full Paper": 5,              # 1.5 points (variant name)
+    "Full Papers": 5,             # 1.5 points (heading in config/*.json)
     "Perspective Paper": 5,       # 1.5 points
     "Doctoral Consortium": 1,     # 1.1 points
     "Doctoral Abstract": 1,       # 1.1 points (variant name)
     "Tutorial": 2,                # 1.2 points
     "Tutorial Paper": 2,          # 1.2 points (variant name)
+    "Tutorials": 2,               # 1.2 points (heading in config/*.json)
     "Workshop": 2,                # 1.2 points
     "Workshop Summary": 2,        # 1.2 points (variant name)
+    "Workshops": 2,               # 1.2 points (heading in config/*.json)
     # Papers not listed above use DEFAULT_PAPER_WEIGHT
 }
 
@@ -317,6 +324,7 @@ def generate_statistics(root):
 
         papers_by_track[section] += 1
         papers_by_type[paper_type] += 1
+        score_type = section if section in PAPER_TYPE_WEIGHTS else paper_type
 
         authors = paper.findall(".//author")
         for author in authors:
@@ -331,7 +339,7 @@ def generate_statistics(root):
             canonical_author = canonical_author_map.get(author_key, author_key)
 
             # Track papers by canonical author (prevents double-counting same person)
-            author_paper_count[canonical_author].append((paper_id, paper_type))
+            author_paper_count[canonical_author].append((paper_id, score_type))
 
             # Track affiliations with canonical author identity
             affiliations = author.findall(".//affiliation")

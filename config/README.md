@@ -15,7 +15,7 @@ The notebook (step 2) and the command line read the same file. For a new year, c
   "year": 2027,
   "accepted_decisions": ["accept", "probably accept"],
   "paper_types": [
-    {"name": "Full Paper", "prefix": "fp", "heading": "Full Papers", "file_stem": "Full-Papers"}
+    {"name": "Full Paper", "acm_type": "full paper", "prefix": "fp", "heading": "Full Papers", "file_stem": "Full-Papers"}
   ],
   "category_rules": [
     {"field": "track name", "equals": ["Full & Perspective"], "paper_type": "Full Paper"}
@@ -25,9 +25,10 @@ The notebook (step 2) and the command line read the same file. For a new year, c
 ```
 
 - **`accepted_decisions`:** The EasyChair decision labels of the papers to include. Upper case and lower case are not important.
-- **`paper_types`:** The names that ACM shows in eRights, in the sequence of the proceedings.
+- **`paper_types`:** The paper types of the proceedings, in the sequence of the proceedings. `name` is the name in the proceedings, in the section titles and in the rules.
+  - `acm_type` is the ACM article type for eRights. It must be one of the types of the ACM document [Article Types for ACM Sponsored and ICPS Conference Proceedings](https://libraries.acm.org/binaries/content/assets/publications/taps/conferencepapertypes-csvfields-current.pdf), for example `full paper`, `short paper`, `demonstration`, `extended abstract` or `tutorial`. Two or more paper types can have the same `acm_type`. Use the page counts of the ACM document to select the type.
   - `prefix` is the start of the event tracking number. For example, submission 42 of type `fp` becomes `fp42`. Give each paper type a different prefix.
-  - `heading` is the heading in the Word list of papers.
+  - `heading` is the heading in the Word list of papers. It is also the section title in the eRights files, and thus the section in the ACM Digital Library, for example `Full Papers`. If you give `--section_column`, that column gives the section title. If a paper type has no `heading`, the section title is its `name`. If you change a heading, also change `PAPER_TYPE_WEIGHTS` in `toolkit/acm_erights/xml_statistics.py`.
   - `file_stem` is the end of the name of the eRights CSV file, for example `CHIIR-2027-Full-Papers.csv`.
 - **`category_rules`:** The loader examines the rules from the top to the bottom. The first rule that agrees with the paper gives the paper type. `field` is an EasyChair column, for example `track name`. A rule has one of two kinds of condition:
   - `equals`: the column is exactly one of the strings. Use this kind for track names, because each year has a fixed list of tracks.

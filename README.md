@@ -205,8 +205,12 @@ If an email is not valid, the loader does not remove the author. It removes the 
 
 ### Outputs
 
-- **eRights CSV:** This is the ACM Enhanced CSV format with 36 columns. It has no header row, the same as in 2026. There is one file for each paper type and one file, `All-Papers`, for all papers. The corresponding-author column contains `Y` or `N`. The dates use the format `DD-MON-YYYY`.
-- **ACM XML:** This is the Sheridan `erights_record` format. The institution is in `<affiliations><affiliation><institution>`.
+- **eRights CSV:** This is the ACM Enhanced CSV format with 36 columns. It has no header row, the same as in 2026. There is one file for each paper type and one file, `All-Papers`, for all papers. The paper type column contains the ACM article type, for example `full paper`, and the section title contains the `heading` of the paper type in the config. The ACM Digital Library shows the papers under these section titles. The corresponding-author column contains `Y` or `N`. The dates use the format `DD-MON-YYYY`.
+- **ACM XML:** This is the Sheridan `erights_record` format. The institution is in `<affiliations><affiliation><institution>`. `<paper_type>` contains the ACM article type, and `<section>` contains the `heading` of the paper type in the config.
+
+#### ACM article types
+
+ACM accepts only the article types of its list, for example `full paper`, `short paper`, `demonstration`, `extended abstract` and `tutorial`. Each paper type in the config has an `acm_type` (see [config/README.md](config/README.md)). The config does not load if an `acm_type` is not in the list. The list is `ACM_ARTICLE_TYPES` in `toolkit/easychair/rules.py`. If ACM changes its document, change this list.
 - **Heading preview:** There is one block for each paper. Each block shows the affiliation and email of each author, as the upload will show them. It also shows the contact author.
 
 ### Cross-checks

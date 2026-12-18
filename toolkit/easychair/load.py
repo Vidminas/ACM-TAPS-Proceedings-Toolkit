@@ -497,11 +497,10 @@ def load_paper_from_submission(
         )
         return None
 
-    # Section name: use specified column if provided, otherwise empty
-    if section_column:
-        section_name = clean_text(submission.get(section_column, ""))
-    else:
-        section_name = ""
+    # Section in the ACM Digital Library: the given column if there is one,
+    # else the heading of the paper type in the config (e.g. "Full Papers")
+    section_name = clean_text(submission.get(section_column, "")) if section_column else ""
+    section_name = section_name or config.heading_for(paper_type)
 
     # Get all authors for this paper from Authors sheet
     paper_authors_df = authors_df[authors_df["Submission #"] == submission_id]
@@ -616,6 +615,7 @@ def load_paper_from_submission(
             track_name=track_name,
             section_name=section_name,
             paper_type=paper_type,
+            acm_type=config.acm_type_for(paper_type),
             event_tracking_number=f"{config.prefix_for(paper_type)}{submission_id}",
             keywords=_optional_str(submission.get("Keywords")),
             abstract=clean_text(submission.get("Abstract", "")) or None,

@@ -133,8 +133,9 @@ class Paper(BaseModel):
     title: str = Field(..., min_length=1, description="Paper title")
     authors: List[Author] = Field(..., min_length=1, description="List of authors in order")
     track_name: str = Field(..., description="Original track name from EasyChair")
-    section_name: str = Field(..., description="Cleaned section name for ACM")
-    paper_type: str = Field(..., description="ACM paper type")
+    section_name: str = Field(..., description="Section in the ACM Digital Library, e.g. 'Full Papers'")
+    paper_type: str = Field(..., description="Paper type of the conference, e.g. 'Design Paper'")
+    acm_type: str = Field("", description="ACM article type for eRights, e.g. 'full paper'")
     event_tracking_number: Optional[str] = Field(
         None, description="ACM event tracking number, e.g. 'fp123' (prefix from the config)"
     )

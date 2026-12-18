@@ -26,11 +26,13 @@ def test_report_on_a_file_without_papers_fails_without_a_crash(tmp_path, capsys,
     assert "0 (0.0%)" in printed.out
 
 
-def test_author_score_uses_the_paper_type_names_of_the_config():
-    scores = {t.name: calculate_author_score([("1", t.name)]) for t in ConferenceConfig.from_json(CONFIG_2027).paper_types}
-    assert scores == {"Full Paper": 1.5, "Short Paper": 1.3, "Demonstration Paper": 1.3, "Design Paper": 1.3,
-                      "Resource Paper": 1.3, "Industry Paper": 1.3, "Doctoral Consortium": 1.1, "Tutorial": 1.2,
-                      "Workshop": 1.2}
+def test_author_score_uses_the_section_headings_of_the_config():
+    """The export writes the heading of each paper type as the <section>, and the score reads it."""
+    scores = {t.display_heading: calculate_author_score([("1", t.display_heading)])
+              for t in ConferenceConfig.from_json(CONFIG_2027).paper_types}
+    assert scores == {"Full Papers": 1.5, "Short Papers": 1.3, "Demonstrations": 1.3, "Design Papers": 1.3,
+                      "Resource Papers": 1.3, "Industry Papers": 1.3, "Doctoral Consortium": 1.1, "Tutorials": 1.2,
+                      "Workshops": 1.2}
 
 
 class TestAuthorIdentityMerging(unittest.TestCase):

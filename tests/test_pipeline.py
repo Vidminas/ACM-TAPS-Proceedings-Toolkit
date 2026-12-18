@@ -16,6 +16,7 @@ from toolkit import (
     heading_previews,
     load_easychair_data,
 )
+from toolkit.easychair.rules import ACM_ARTICLE_TYPES
 
 CONFIG = fixture_config()
 
@@ -110,7 +111,9 @@ def test_erights_csv(xlsx_export, tmp_path):
         ("Bram", "Visser", "2", "Y"),
         ("Chen", "Wei", "3", "N"),
     ]
-    assert paper1[0][0] == "1234567" and paper1[0][2] == "Full Paper"
+    # ACM's article type, not the name of the type in the proceedings
+    assert paper1[0][0] == "1234567" and paper1[0][2] == "full paper" and paper1[0][25] == "Full Papers"
+    assert {r[2] for r in rows} <= set(ACM_ARTICLE_TYPES)
 
 
 def test_erights_csv_requires_event_id(xlsx_export, tmp_path):

@@ -107,3 +107,26 @@ def test_override_keys_from_json_become_submission_numbers(tmp_path):
     data = {**json.loads(CONFIG_2027.read_text(encoding="utf-8")), "paper_type_overrides": {"10": "Workshop"}}
     (tmp_path / "config.json").write_text(json.dumps(data), encoding="utf-8")
     assert ConferenceConfig.from_json(tmp_path / "config.json").paper_type_overrides == {10: "Workshop"}
+
+
+# --- ACM article types --------------------------------------------------------
+
+def test_paper_types_need_an_acm_article_type():
+    data = json.loads(CONFIG_2027.read_text(encoding="utf-8"))
+    data["paper_types"][0]["acm_type"] = "Full Paper"  # the proceedings name, not ACM's
+    with pytest.raises(ValidationError, match="not an ACM article type"):
+        ConferenceConfig.model_validate(data)
+
+
+def test_export_writes_the_acm_type_and_keeps_the_section(tmp_path):
+    source = combined_track_export(tmp_path)
+    export = load_easychair_data(source, fixture_config(overrides={10: "Workshop", 11: "Tutorial"}))
+    assert {p.paper_type: p.acm_type for p in papers(export).values()} == {
+        "Workshop": "extended abstract", "Tutorial": "tutorial", "Short Paper": "short paper"}
+    out = tmp_path / "out.xml"
+    export_to_xml(export, str(out))
+    import xml.etree.ElementTree as ET
+    root = ET.parse(out).getroot()
+    assert {(p.findtext("section"), p.findtext("paper_type")) for p in root.findall("paper")} == {
+        ("Workshops", "extended abstract"), ("Tutorials", "tutorial"), ("Short Papers", "short paper")}
+
