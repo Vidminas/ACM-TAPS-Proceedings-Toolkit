@@ -42,6 +42,7 @@ from toolkit import (
     export_to_erights_csv,
     export_to_text,
     export_to_xml,
+    load_acm_open_members,
     load_affiliation_mapping,
     load_easychair_data,
     print_summary,
@@ -139,6 +140,10 @@ def main(argv=None):
                         help="Submissions column to use for the ACM section tag (default: empty)")
     parser.add_argument("--affiliation_mapping", default=None, metavar="JSON",
                         help="Canonicalise affiliations with this map (e.g. config/affiliations_mapping.json)")
+    parser.add_argument("--acm_open_members", default=str(REPO_ROOT / "config" / "acm_open_members.json"),
+                        metavar="JSON",
+                        help="ACM Open members, for the choice of the contact author and the ACM Open warnings "
+                             "(default: config/acm_open_members.json; '' to turn off)")
     parser.add_argument("--no-validation", action="store_true",
                         help="Skip the cross-check against the EasyChair export")
     args = parser.parse_args(argv)
@@ -166,6 +171,7 @@ def main(argv=None):
     logger = setup_logging(log_file)
     config = ConferenceConfig.from_json(args.config)
     mapping = load_affiliation_mapping(args.affiliation_mapping) if args.affiliation_mapping else None
+    acm_open_members = load_acm_open_members(args.acm_open_members) if args.acm_open_members else None
 
     logger.info("=" * 80)
     logger.info(f"{config.label}: EASYCHAIR TO {args.format.upper()}")
@@ -185,6 +191,7 @@ def main(argv=None):
             approval_date_override=args.approval_date,
             section_column=args.section_column,
             affiliation_mapping=mapping,
+            acm_open_members=acm_open_members,
             logger=logger,
         )
 

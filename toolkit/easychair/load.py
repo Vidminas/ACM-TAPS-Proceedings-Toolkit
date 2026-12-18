@@ -26,6 +26,7 @@ from typing import Dict, List, Optional
 import pandas as pd
 from pydantic import ValidationError
 
+from ..acm_open import AcmOpenMembers
 from ..model import (
     Author, Paper, Track, ProceedingsExport,
     validate_proceedings_export
@@ -113,6 +114,7 @@ def load_easychair_data(
     approval_date_override: Optional[str] = None,
     section_column: Optional[str] = None,
     affiliation_mapping: Optional[Dict[str, str]] = None,
+    acm_open_members: Optional[AcmOpenMembers] = None,
     logger: Optional[logging.Logger] = None
 ) -> ProceedingsExport:
     """
@@ -130,6 +132,10 @@ def load_easychair_data(
         affiliation_mapping: Optional {lower-cased affiliation: canonical name} map
             (see load_affiliation_mapping); off by default because it changes
             what authors typed, and that is what TAPS prints
+        acm_open_members: Optional ACM Open members (see toolkit/acm_open.py).
+            If given, the contact author is the first corresponding author at
+            an ACM Open institution, and the loader warns when the contact
+            author is not at one
         logger: Optional logger instance
 
     Returns:
@@ -262,7 +268,8 @@ def load_easychair_data(
                 logger,
                 submission_date_override=submission_date_dt,
                 approval_date_override=approval_date_dt,
-                section_column=section_column
+                section_column=section_column,
+                acm_open_members=acm_open_members,
             )
             if paper:
                 papers_by_type[paper.paper_type].append(paper)
@@ -421,7 +428,7 @@ def _record_acm_author_problems(paper: Paper, export: ProceedingsExport) -> None
     """
     seen = {}
     for author in paper.authors:
-        if not author.email:
+        if not author.has_email:
             continue
         if author.email in seen:
             export.add_issue(
@@ -445,6 +452,40 @@ def _record_acm_author_problems(paper: Paper, export: ProceedingsExport) -> None
                 paper_id=paper.submission_id,
                 author_name=author.full_name,
             )
+
+
+def _record_acm_open_problems(paper: Paper, export: ProceedingsExport) -> None:
+    """
+    Warn if the contact author is not at an ACM Open institution. If a co-author
+    is, the paper can still be open access without a charge: ACM asks for that
+    co-author's institutional email. If no author is, the authors may have to
+    pay an article processing charge (APC).
+    """
+    contact = paper.contact_author
+    if contact.acm_open_member:
+        return
+    members = [a for a in paper.authors if a.acm_open_member]
+    if members:
+        names = ", ".join(f"{a.full_name} ({a.acm_open_member})" for a in members)
+        export.add_issue(
+            "warning",
+            "contact_not_acm_open",
+            f"Contact author {contact.full_name} is not at an ACM Open institution, but {names} "
+            f"is; give ACM the institutional email of that author for open access without a charge",
+            paper_id=paper.submission_id,
+            author_name=contact.full_name,
+        )
+    else:
+        export.add_issue(
+            "warning",
+            "no_acm_open_author",
+            f"No author is at an ACM Open institution (contact author: {contact.full_name}, "
+            f"{contact.affiliation or 'no affiliation'}); the authors may have to pay an APC. "
+            f"If an institution is on ACM's list under another name, add an alias to "
+            f"config/acm_open_members.json",
+            paper_id=paper.submission_id,
+            author_name=contact.full_name,
+        )
 
 
 def build_author(
@@ -491,7 +532,8 @@ def load_paper_from_submission(
     logger: logging.Logger,
     submission_date_override: Optional[datetime] = None,
     approval_date_override: Optional[datetime] = None,
-    section_column: Optional[str] = None
+    section_column: Optional[str] = None,
+    acm_open_members: Optional[AcmOpenMembers] = None,
 ) -> Optional[Paper]:
     """
     Load a single paper from submission data.
@@ -505,6 +547,7 @@ def load_paper_from_submission(
         submission_date_override: Optional override for submission date (all papers)
         approval_date_override: Optional override for approval date (all papers)
         section_column: Optional column name to use for ACM section tag
+        acm_open_members: Optional ACM Open members, see load_easychair_data
 
     Returns:
         Paper object or None if loading fails
@@ -620,14 +663,9 @@ def load_paper_from_submission(
         logger.error(f"No valid authors for submission #{submission_id}")
         return None
 
-    # Helper to check valid email
-    def has_valid_email(author):
-        return author.email is not None and author.email.strip() != ""
-
-    # Determine contact author priority BEFORE Paper validation modifies flags
-    marked_corresponding = [a for a in authors if a.is_corresponding]
-    marked_corresponding_with_email = [a for a in marked_corresponding if has_valid_email(a)]
-    has_priority_1 = len(marked_corresponding_with_email) > 0
+    if acm_open_members:
+        for author in authors:
+            author.acm_open_member = acm_open_members.match(author.affiliation, author.country)
 
     # Parse dates - use overrides if provided, otherwise read from the export
     if submission_date_override is not None:
@@ -658,51 +696,49 @@ def load_paper_from_submission(
         )
 
         _record_acm_author_problems(paper, export)
+        if acm_open_members:
+            _record_acm_open_problems(paper, export)
 
-        # Several people marked corresponding: only the first one (with an
-        # email) gets the ACM emails. Record it so the chair knows who that is.
-        if len(marked_corresponding) > 1:
-            contact = paper.corresponding_authors[0]
-            names = ", ".join(a.full_name for a in marked_corresponding)
+        # Paper.validate_corresponding_author chose the contact author; report
+        # how. Several people marked corresponding: only one gets the ACM
+        # emails, so record who that is.
+        contact = paper.contact_author
+        marked = paper.marked_corresponding
+        if len(marked) > 1:
+            names = ", ".join(a.full_name for a in marked)
             export.add_issue(
                 "warning",
                 "multiple_corresponding",
-                f"{len(marked_corresponding)} authors marked corresponding ({names}); "
-                f"contact author will be {contact.full_name} <{contact.email or 'no email'}>",
+                f"{len(marked)} authors marked corresponding ({names}); "
+                f"contact author will be {contact.full_name} <{contact.email or 'no email'}>"
+                + (f" (ACM Open: {contact.acm_open_member})" if contact.acm_open_member else ""),
                 paper_id=submission_id,
                 author_name=contact.full_name,
             )
 
-        # Log contact author selection priority if not priority 1
-        if not has_priority_1:
-            contact_author = paper.corresponding_authors[0] if paper.corresponding_authors else None
-            if contact_author:
-                # Contact author is first author (either priority 2 or 3)
-                if has_valid_email(contact_author):
-                    # Priority 2: First author with valid email
-                    logger.warning(
-                        f"⚠ Paper #{submission_id} ('{paper.title[:60]}...'): "
-                        f"No corresponding author marked or no valid email. Using first author with valid email as contact author."
-                    )
-                    export.add_issue(
-                        "warning",
-                        "contact_author_priority_2",
-                        "Using first author with valid email as contact author (no corresponding author marked with valid email)",
-                        paper_id=submission_id
-                    )
-                else:
-                    # Priority 3: First author without valid email
-                    logger.error(
-                        f"✗ Paper #{submission_id} ('{paper.title[:60]}...'): "
-                        f"No valid emails found. Using first author '{contact_author.full_name}' "
-                        f"as contact author despite invalid/missing email."
-                    )
-                    export.add_issue(
-                        "error",
-                        "contact_author_priority_3",
-                        f"Using first author '{contact_author.full_name}' as contact author despite invalid/missing email",
-                        paper_id=submission_id
-                    )
+        if paper.contact_priority == 2:
+            logger.warning(
+                f"⚠ Paper #{submission_id} ('{paper.title[:60]}...'): "
+                f"No corresponding author marked or no valid email. Using first author with valid email as contact author."
+            )
+            export.add_issue(
+                "warning",
+                "contact_author_priority_2",
+                "Using first author with valid email as contact author (no corresponding author marked with valid email)",
+                paper_id=submission_id
+            )
+        elif paper.contact_priority == 3:
+            logger.error(
+                f"✗ Paper #{submission_id} ('{paper.title[:60]}...'): "
+                f"No valid emails found. Using first author '{contact.full_name}' "
+                f"as contact author despite invalid/missing email."
+            )
+            export.add_issue(
+                "error",
+                "contact_author_priority_3",
+                f"Using first author '{contact.full_name}' as contact author despite invalid/missing email",
+                paper_id=submission_id
+            )
 
         return paper
     except Exception as e:

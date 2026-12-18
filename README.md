@@ -57,7 +57,7 @@ The toolkit includes these lessons:
   - It finds affiliations that contain too much detail (`affiliation_too_detailed`).
   - It makes a heading preview. Send this preview to the authors before the eRights upload.
   - It gives a procedure to send one paper again. Use it for the one or two papers that still have problems.
-- **There is only one contact author: the first author who has the corresponding mark.** Authors often mark more than one author as corresponding. Previously, ACM sent emails to the last marked author. This author was usually a senior author who did not reply. Now the contact author is the first marked author who has an email. The toolkit shows all papers that have more than one marked author.
+- **There is only one contact author: the first author who has the corresponding mark.** Authors often mark more than one author as corresponding. Previously, ACM sent emails to the last marked author. This author was usually a senior author who did not reply. Now the contact author is the first marked author who has an email, and the toolkit prefers a marked author at an ACM Open institution. The toolkit shows all papers that have more than one marked author.
 - **Authors do not always read the instructions.** Be prepared to send the email template in step 4 more than once.
 
 ## Command line
@@ -161,11 +161,36 @@ If there is no `Authors` column, the loader uses the sequence of the rows. It re
 
 Each paper has one contact author. The loader selects the contact author in this sequence:
 
-1. The **first** author with the corresponding mark who has an email
+1. The **first** author with the corresponding mark who has an email and is at an ACM Open institution. If no such author is at an ACM Open institution, the first author with the corresponding mark who has an email.
 2. If there is no such author, the first author who has an email. The loader records the warning `contact_author_priority_2`.
 3. If no author has an email, the first author. The loader records the error `contact_author_priority_3`.
 
-If more than one author has the corresponding mark, the loader records the warning `multiple_corresponding`. This warning gives the name of the author who will receive the ACM emails.
+If more than one author has the corresponding mark, the loader records the warning `multiple_corresponding`. This warning gives the name of the author who will receive the ACM emails, and the ACM Open member of that author.
+
+#### ACM Open
+
+ACM Open institutions pay for the open access publishing of their authors. If no author of a paper is at an ACM Open institution, the authors may have to pay an article processing charge (APC). The ACM document on the CSV fields says that if a co-author is at an ACM Open institution, ACM needs the institutional email of that co-author.
+
+The loader compares the affiliation of each author with the member list in `config/acm_open_members.json`. Then it records these warnings:
+
+- `contact_not_acm_open`: the contact author is not at an ACM Open institution, but a co-author is. The warning gives the names of these co-authors.
+- `no_acm_open_author`: no author of the paper is at an ACM Open institution.
+
+The file is a copy of ACM's [list of members](https://libraries.acm.org/acmopen/open-participants), grouped by country (checked 18 December 2026). An affiliation agrees with a member in one of three ways:
+
+- **The name.** The loader splits the affiliation at commas. A part agrees if it starts with the name on ACM's list. The comparison ignores upper and lower case, accents, punctuation, and "the" and "at", and "Universität", "Universiteit", "Universidad" and so on are the same as "University". Short forms of the names also agree, for example "University of Kassel" for "Universitaetsbibliothek Kassel", "Adobe" for "Adobe Inc." and "KAIST" for "Korea Advanced Institute of Science and Technology (KAIST)". A part does not agree if the name continues with "of", "for", "de" and so on: "Victoria University of Wellington" is not "Victoria University".
+- **An alias.** Some members have a different name on ACM's list, for example "TU Delft Library" for "Delft University of Technology". The file gives a regular expression for each of these members in `aliases`. The expression can be anywhere in the affiliation, and the comparison ignores upper and lower case. Use `\b` around short names, for example `\bsap\b`, so that `SAP` does not agree with `Sapienza`. Do not use a city name alone, for example `\bdelft\b`: it agrees with every organisation in that city. Names that are too general to compare, for example "National University", are in `no_name_match` and agree only through an alias.
+- **The country.** For some countries, ACM lists all academic institutions, for example "Kenya - All academic institutions". The entry covers only the place it names, so "Niue - All academic institutions", which ACM lists under New Zealand, does not cover New Zealand. India's "One Nation One Subscription" covers only institutions that the government funds, so it is not treated as covering the whole country. An author in such a country agrees if the affiliation contains "university", "college", "institute", "school" or "academy".
+
+With the 2027 data, 102 of the 149 different affiliations agree with a member. Most of the others are not on ACM's list. But ACM's page shows only 1,966 of the 3,053 members that it counts, so a warning can still be incorrect. Look for the institution on ACM's list. If it is there under another name, add an alias.
+
+To update the copy, save ACM's page from a browser ("Save Page As", HTML only), because ACM's site refuses scripts. Then run this command. It keeps the aliases.
+
+```bash
+.venv/bin/python -m scripts.update_acm_open_members ~/Downloads/participant-list.html
+```
+
+The notebook always uses the member list. The command line uses it unless you give `--acm_open_members ''`.
 
 **NOTE:** The CHIIR 2026 converter kept all corresponding marks. Thus, ACM sent its emails to the last marked author.
 
@@ -198,7 +223,7 @@ The file `affiliations_mapping.json` can replace full affiliation strings with a
 | Severity | Meaning | Examples |
 |---|---|---|
 | error | You must correct it. The export ends with exit status 1. | `no_accepted_papers`, `uncategorised`, `no_authors`, `contact_author_priority_3`, `duplicate_author_email` |
-| warning | Examine it. | `affiliation_too_detailed`, `multiple_corresponding`, `invalid_email`, `name_consistency`, `missing_approval_date`, `name_not_mixed_case` |
+| warning | Examine it. | `affiliation_too_detailed`, `multiple_corresponding`, `invalid_email`, `name_consistency`, `missing_approval_date`, `name_not_mixed_case`, `contact_not_acm_open`, `no_acm_open_author` |
 | info | It is usually correct. | The same name with different emails, `affiliation_canonicalised` |
 
 If an email is not valid, the loader does not remove the author. It removes the email and records the warning `invalid_email`.

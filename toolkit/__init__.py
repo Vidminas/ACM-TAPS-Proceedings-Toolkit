@@ -20,6 +20,7 @@ Usage:
 from .acm_erights.crosscheck import check_csv_against_source, check_xml_against_source
 from .acm_erights.csv_export import check_erights_csv, export_to_erights_csv
 from .acm_erights.xml_export import export_to_xml
+from .acm_open import AcmOpenMembers, load_acm_open_members
 from .affiliations import affiliation_detail_problems, load_affiliation_mapping
 from .easychair.load import load_easychair_data
 from .easychair.read import read_easychair
@@ -53,6 +54,8 @@ __all__ = [
     "export_to_text",
     "export_to_xml",
     "heading_previews",
+    "AcmOpenMembers",
+    "load_acm_open_members",
     "load_affiliation_mapping",
     "load_easychair_data",
     "print_summary",

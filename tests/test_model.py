@@ -48,6 +48,22 @@ def test_a_single_name_goes_in_the_last_name():
     assert (author.first_name, author.last_name) == ("", "Suharto")
 
 
+def test_contact_is_the_first_corresponding_author_at_an_acm_open_institution():
+    authors = [Author(first_name="A", last_name="One", email="a@x.org", is_corresponding=True),
+               Author(first_name="B", last_name="Two", email="b@x.org", is_corresponding=True, acm_open_member="Member University"),
+               Author(first_name="C", last_name="Three", email="c@x.org", acm_open_member="Member University")]
+    paper = Paper(submission_id=1, title="T", authors=authors, track_name="T", section_name="S", paper_type="P")
+    assert [a.last_name for a in paper.corresponding_authors] == ["Two"]
+
+
+def test_contact_is_the_first_corresponding_author_if_none_is_at_an_acm_open_institution():
+    authors = [Author(first_name="A", last_name="One", email="a@x.org", is_corresponding=True),
+               Author(first_name="B", last_name="Two", email="b@x.org", is_corresponding=True),
+               Author(first_name="C", last_name="Three", email="c@x.org", acm_open_member="Member University")]
+    paper = Paper(submission_id=1, title="T", authors=authors, track_name="T", section_name="S", paper_type="P")
+    assert [a.last_name for a in paper.corresponding_authors] == ["One"]
+
+
 def test_author_without_a_name_is_rejected():
     with pytest.raises(ValidationError):
         Author(first_name=" ", last_name="", email="john.doe@example.com")
@@ -120,6 +136,27 @@ def test_marked_corresponding_without_email_falls_back_to_first_with_email():
         Author(first_name="B", last_name="Second", is_corresponding=True),
     ])
     assert contact_last_names(paper) == ["First"]
+
+
+@pytest.mark.parametrize("authors, priority", [
+    ([Author(first_name="A", last_name="First", email="a@example.com", is_corresponding=True)], 1),
+    ([Author(first_name="A", last_name="First"), Author(first_name="B", last_name="Second", email="b@example.com")], 2),
+    ([Author(first_name="A", last_name="First", is_corresponding=True)], 3),
+])
+def test_paper_records_how_the_contact_author_was_chosen(authors, priority):
+    paper = make_paper(authors)
+    assert paper.contact_priority == priority
+    assert paper.contact_author is paper.corresponding_authors[0]
+
+
+def test_paper_keeps_the_authors_marked_corresponding():
+    paper = make_paper([
+        Author(first_name="A", last_name="First", email="a@example.com"),
+        Author(first_name="B", last_name="Second", email="b@example.com", is_corresponding=True),
+        Author(first_name="C", last_name="Third", email="c@example.com", is_corresponding=True),
+    ])
+    assert [a.last_name for a in paper.marked_corresponding] == ["Second", "Third"]
+    assert contact_last_names(paper) == ["Second"]
 
 
 # --- ProceedingsExport --------------------------------------------------------

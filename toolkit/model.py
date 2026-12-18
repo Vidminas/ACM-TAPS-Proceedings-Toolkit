@@ -25,7 +25,7 @@ Usage:
 """
 
 from typing import List, Optional, Dict, Literal
-from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
+from pydantic import BaseModel, ConfigDict, Field, PrivateAttr, field_validator, model_validator
 from datetime import datetime
 import re
 
@@ -48,6 +48,7 @@ class Author(BaseModel):
     country: Optional[str] = Field(None, description="Author's country")
     web_page: Optional[str] = Field(None, description="Author's web page")
     is_corresponding: bool = Field(default=False, description="Is this the corresponding author?")
+    acm_open_member: str = Field("", description="ACM Open member that the affiliation matches ('' if none)")
 
     # Internal fields for tracking
     person_id: Optional[int] = Field(None, description="EasyChair person ID")
@@ -88,6 +89,11 @@ class Author(BaseModel):
         if v is None or not v or str(v).strip().lower() == "nan":
             return None
         return str(v).strip()
+
+    @property
+    def has_email(self) -> bool:
+        """True if the author has a non-empty email."""
+        return self.email is not None  # the validator turns a blank email into None
 
     @property
     def department(self) -> str:
@@ -146,6 +152,10 @@ class Paper(BaseModel):
     approval_date: Optional[datetime] = Field(None, description="Approval date")
     abstract: Optional[str] = Field(None, description="Paper abstract")
 
+    # Set by validate_corresponding_author (see marked_corresponding and contact_priority)
+    _marked_corresponding: List[Author] = PrivateAttr(default_factory=list)
+    _contact_priority: int = PrivateAttr(0)
+
     @field_validator('title')
     @classmethod
     def validate_title_not_empty(cls, v: str) -> str:
@@ -158,45 +168,53 @@ class Paper(BaseModel):
     def validate_corresponding_author(self):
         """
         Ensure exactly one contact author per paper.
-        Priority: 1) First corresponding (✔) with valid email
+        Priority: 1) First corresponding (✔) with valid email, preferring one
+                     at an ACM Open institution (acm_open_member)
                   2) First author with valid email
                   3) First author (regardless of email)
 
-        Note: Warnings/errors for priority 2 and 3 are logged in the loader.
+        This is the only place that chooses the contact author. It keeps the
+        authors that were marked (marked_corresponding) and the priority it
+        used (contact_priority), so the loader can report them.
         """
-        # Helper to check valid email
-        def has_valid_email(author: Author) -> bool:
-            return author.email is not None and author.email.strip() != ""
+        marked = [a for a in self.authors if a.is_corresponding]
+        with_email = [a for a in self.authors if a.has_email]
+        marked_with_email = [a for a in marked if a.has_email]
 
-        # Remember which authors were marked as corresponding
-        marked_corresponding = [a for a in self.authors if a.is_corresponding]
+        if marked_with_email:
+            # One at an ACM Open institution first: the paper is then open
+            # access without an article processing charge
+            contact = next((a for a in marked_with_email if a.acm_open_member), marked_with_email[0])
+            priority = 1
+        elif with_email:
+            contact, priority = with_email[0], 2
+        else:
+            contact, priority = self.authors[0], 3
 
-        # Clear all flags to set exactly one
         for author in self.authors:
-            author.is_corresponding = False
-
-        # Priority 1: First corresponding (✔) author with valid email
-        for author in marked_corresponding:
-            if has_valid_email(author):
-                author.is_corresponding = True
-                return self
-
-        # Priority 2: First author with valid email
-        for author in self.authors:
-            if has_valid_email(author):
-                author.is_corresponding = True
-                return self
-
-        # Priority 3: First author (fallback)
-        if self.authors:
-            self.authors[0].is_corresponding = True
-
+            author.is_corresponding = author is contact
+        self._marked_corresponding, self._contact_priority = marked, priority
         return self
 
     @property
     def author_count(self) -> int:
         """Get number of authors."""
         return len(self.authors)
+
+    @property
+    def contact_author(self) -> Author:
+        """The one author who receives the ACM emails (see validate_corresponding_author)."""
+        return next(a for a in self.authors if a.is_corresponding)
+
+    @property
+    def marked_corresponding(self) -> List[Author]:
+        """The authors marked corresponding in the source, before the contact author was chosen."""
+        return list(self._marked_corresponding)
+
+    @property
+    def contact_priority(self) -> int:
+        """How the contact author was chosen: 1, 2 or 3 (see validate_corresponding_author)."""
+        return self._contact_priority
 
     @property
     def corresponding_authors(self) -> List[Author]:
@@ -211,7 +229,7 @@ class Paper(BaseModel):
     @property
     def has_missing_emails(self) -> bool:
         """Check if any author has missing email."""
-        return any(not author.email for author in self.authors)
+        return any(not author.has_email for author in self.authors)
 
     def __str__(self) -> str:
         return f"Paper #{self.submission_id}: {self.title}"

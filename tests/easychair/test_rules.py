@@ -138,3 +138,52 @@ def test_loader_reports_shared_emails_and_names_not_in_mixed_case(tmp_path):
     export = load_easychair_data(source, fixture_config(overrides={}))
     assert [i.author_name for i in issues(export, "duplicate_author_email")] == ["BO CHEN"]
     assert [i.author_name for i in issues(export, "name_not_mixed_case")] == ["BO CHEN"]
+
+
+def test_loader_reports_how_the_contact_author_was_chosen(tmp_path):
+    source = write_export(tmp_path, [
+        {"#": sid, "Track name": "Short", "Title": f"P{sid}", "Authors": "Ann Lee, Bo Chen", "Decision": "accept"}
+        for sid in (1, 2, 3)
+    ], [
+        author_row(1), author_row(1, first="Bo", last="Chen", email="bo@x.org"),                    # both marked
+        author_row(2, email="", corresponding=False), author_row(2, first="Bo", last="Chen", email="bo@x.org",
+                                                                 corresponding=False),       # nobody marked
+        author_row(3, email=""), author_row(3, first="Bo", last="Chen", email=""),            # no emails
+    ])
+    export = load_easychair_data(source, fixture_config(overrides={}))
+    assert {sid: p.contact_author.last_name for sid, p in papers(export).items()} == {1: "Lee", 2: "Chen", 3: "Lee"}
+    assert [i.paper_id for i in issues(export, "multiple_corresponding")] == [1, 3]
+    assert [i.paper_id for i in issues(export, "contact_author_priority_2")] == [2]
+    assert [i.paper_id for i in issues(export, "contact_author_priority_3")] == [3]
+
+
+
+# --- ACM Open -----------------------------------------------------------------
+
+def test_loader_prefers_and_checks_acm_open_contact_authors(tmp_path):
+    from toolkit import AcmOpenMembers
+
+    def row(sid, last, affiliation, corresponding):
+        return {**author_row(sid, first="Ann", last=last, email=f"{last.lower()}@x.org", corresponding=corresponding),
+                "Affiliation": affiliation}
+
+    source = write_export(tmp_path, [
+        {"#": sid, "Track name": "Short", "Title": f"P{sid}", "Authors": authors, "Decision": "accept"}
+        for sid, authors in [(1, "Ann Lee, Ann Kim"), (2, "Ann Lee, Ann Kim"), (3, "Ann Lee, Ann Kim")]
+    ], [
+        row(1, "Lee", "Other University", True), row(1, "Kim", "Member University", True),   # 2nd marked is a member
+        row(2, "Lee", "Other University", True), row(2, "Kim", "Member University", False),  # co-author is a member
+        row(3, "Lee", "Other University", True), row(3, "Kim", "Third University", False),   # nobody is a member
+    ])
+    members = AcmOpenMembers({"Testland": ["Member University"]})
+    export = load_easychair_data(source, fixture_config(overrides={}), acm_open_members=members)
+    contacts = {sid: p.corresponding_authors[0].last_name for sid, p in papers(export).items()}
+    assert contacts == {1: "Kim", 2: "Lee", 3: "Lee"}
+    assert [i.paper_id for i in issues(export, "contact_not_acm_open")] == [2]
+    assert [i.paper_id for i in issues(export, "no_acm_open_author")] == [3]
+    assert "(ACM Open: Member University)" in issues(export, "multiple_corresponding")[0].message
+
+    # Without a member list the loader behaves as before
+    export = load_easychair_data(source, fixture_config(overrides={}))
+    assert papers(export)[1].corresponding_authors[0].last_name == "Lee"
+    assert not issues(export, "contact_not_acm_open") and not issues(export, "no_acm_open_author")

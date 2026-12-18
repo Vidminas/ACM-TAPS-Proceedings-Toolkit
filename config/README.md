@@ -1,9 +1,10 @@
 # Settings
 
-This folder contains two kinds of file:
+This folder contains three kinds of file:
 
 - `chiir<year>.json`: the settings of one conference year, for example `chiir2027.json`
 - `affiliations_mapping.json`: an optional map of affiliation names
+- `acm_open_members.json`: a copy of ACM's list of ACM Open members, with aliases for members whose usual name is different, for the selection of the contact author (see "ACM Open" in the top-level README)
 
 ## Settings of a conference year
 

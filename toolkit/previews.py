@@ -77,7 +77,7 @@ def heading_previews(export: ProceedingsExport) -> List[Dict[str, str]]:
     previews = []
     for track in export.tracks:
         for paper in track.papers:
-            contact = paper.corresponding_authors[0] if paper.corresponding_authors else None
+            contact = paper.contact_author
             lines = [
                 f"Paper #{paper.submission_id} ({paper.event_tracking_number}) — {paper.paper_type}",
                 paper.title,
@@ -93,8 +93,8 @@ def heading_previews(export: ProceedingsExport) -> List[Dict[str, str]]:
             previews.append({
                 "paper_id": str(paper.submission_id),
                 "tracking_number": paper.event_tracking_number or "",
-                "contact_name": contact.full_name if contact else "",
-                "contact_email": (contact.email or "") if contact else "",
+                "contact_name": contact.full_name,
+                "contact_email": contact.email or "",
                 "text": "\n".join(lines),
             })
     return previews
