@@ -183,7 +183,51 @@ def test_loader_prefers_and_checks_acm_open_contact_authors(tmp_path):
     assert [i.paper_id for i in issues(export, "no_acm_open_author")] == [3]
     assert "(ACM Open: Member University)" in issues(export, "multiple_corresponding")[0].message
 
+    # A demonstration is not APC-eligible: no ACM Open warning
+    demo = write_export(tmp_path / "demo", [
+        {"#": 4, "Track name": "Short", "Title": "D", "Authors": "Ann Lee", "Decision": "accept"}],
+        [row(4, "Lee", "Other University", True)])
+    export = load_easychair_data(demo, fixture_config(overrides={4: "Demonstration Paper"}), acm_open_members=members)
+    assert papers(export)[4].acm_type == "demonstration"
+    assert not issues(export, "contact_not_acm_open") and not issues(export, "no_acm_open_author")
+
+    # A member contact author with a personal email: ACM cannot match it to the institution
+    gmail = write_export(tmp_path / "gmail", [
+        {"#": 5, "Track name": "Short", "Title": "G", "Authors": "Ann Lee", "Decision": "accept"}],
+        [{**row(5, "Lee", "Member University", True), "Email": "ann.lee@gmail.com"}])
+    export = load_easychair_data(gmail, fixture_config(overrides={}), acm_open_members=members)
+    assert [i.paper_id for i in issues(export, "contact_personal_email")] == [5]
+    assert not issues(export, "contact_not_acm_open") and not issues(export, "no_acm_open_author")
+
     # Without a member list the loader behaves as before
     export = load_easychair_data(source, fixture_config(overrides={}))
     assert papers(export)[1].corresponding_authors[0].last_name == "Lee"
     assert not issues(export, "contact_not_acm_open") and not issues(export, "no_acm_open_author")
+
+
+def test_a_warning_if_the_export_does_not_show_who_submitted_the_papers(tmp_path):
+
+    def warnings(files, fmt="xlsx"):
+        source = write_export(tmp_path, [{"#": 1, "Track name": "Short", "Title": "P", "Authors": "x", "Decision": "accept"}],
+                              [{**author_row(1), "Person #": 11}], fmt=fmt, files=files)
+        export = load_easychair_data(source, fixture_config(overrides={}))
+        return [i.severity for i in issues(export, "submitters_unknown")]
+
+    assert warnings(None) == ["warning"]                                                      # no such sheet
+    assert warnings([{"Submission #": 1, "Version": 1, "Uploaded by": 11}]) == ["warning"]    # without its columns
+    assert warnings([{"Submission #": 1, "Version": 1, "Author #": 11}]) == []
+    assert warnings(None, "csv") == ["warning"]
+    assert warnings([{"Submission #": 1, "Version": 1, "Author #": 11}], "csv") == []
+
+
+def test_csv_files_give_the_same_submitters_and_deleted_submissions_as_the_workbook(tmp_path):
+    from toolkit.easychair.read import drop_deleted, read_easychair
+    submissions = [{"#": n, "Track name": "Short", "Title": "P", "Authors": "x", "Decision": "accept",
+                    "deleted?": "✔" if n == 3 else ""} for n in (1, 2, 3)]
+    authors = [{**author_row(n), "Person #": 10 + n} for n in (1, 2, 3)]
+    files = [{"Submission #": 1, "Version": 2, "Author #": 99}, {"Submission #": 1, "Version": 1, "Author #": 11},
+             {"Submission #": 2, "Version": 1, "Author #": 12}]
+    for fmt in ("xlsx", "csv"):
+        read, _ = read_easychair(write_export(tmp_path / fmt, submissions, authors, fmt=fmt, files=files))
+        kept, deleted = drop_deleted(read)
+        assert (kept["Submitter #"].tolist(), deleted) == ([11, 12], 1), fmt

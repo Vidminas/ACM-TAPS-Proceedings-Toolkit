@@ -31,6 +31,9 @@ The notebook (step 2) and the command line read the same file. For a new year, c
   - `prefix` is the start of the event tracking number. For example, submission 42 of type `fp` becomes `fp42`. Give each paper type a different prefix.
   - `heading` is the heading in the Word list of papers. It is also the section title in the eRights files, and thus the section in the ACM Digital Library, for example `Full Papers`. If you give `--section_column`, that column gives the section title. If a paper type has no `heading`, the section title is its `name`. If you change a heading, also change `PAPER_TYPE_WEIGHTS` in `toolkit/acm_erights/xml_statistics.py`.
   - `file_stem` is the end of the name of the eRights CSV file, for example `CHIIR-2027-Full-Papers.csv`.
+  - `call_url` (optional) is the call for papers of the type. The emails to the authors ask the authors to follow all its instructions.
+  - `final_version` (optional) is a note for the camera-ready version of the type, for example what the authors must remove. The emails to the authors add it after the link to the call.
+  - `anonymous` (optional, default `true`) tells whether the submissions of the type were anonymous. If it is `true`, the emails to the authors tell them to de-anonymise the final version.
 - **`category_rules`:** The loader examines the rules from the top to the bottom. The first rule that agrees with the paper gives the paper type. `field` is an EasyChair column, for example `track name`. A rule has one of two kinds of condition:
   - `equals`: the column is exactly one of the strings. Use this kind for track names, because each year has a fixed list of tracks.
   - `contains` and `contains_all`: the column contains one or more of the `contains` strings and all of the `contains_all` strings. Use this kind for text such as form fields.

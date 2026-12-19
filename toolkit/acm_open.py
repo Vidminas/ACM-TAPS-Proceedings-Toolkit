@@ -5,8 +5,10 @@ ACM Open members
 ACM Open institutions pay for the open access publishing of their authors. If
 no author of a paper is at an ACM Open institution, the authors may have to pay
 an article processing charge (APC). The loader marks each author whose
-affiliation matches a member, prefers such an author as the contact author, and
-records a warning if the contact author is not at a member institution.
+affiliation matches a member. For the paper types that pay an APC
+(APC_ARTICLE_TYPES), it prefers such an author among those marked corresponding
+(see Paper.validate_corresponding_author), and records a warning if the contact
+author is not at a member institution.
 
 The members are in config/acm_open_members.json, a copy of ACM's participant
 list (https://libraries.acm.org/acmopen/open-participants):
@@ -60,6 +62,55 @@ from pathlib import Path
 from typing import Dict, Iterable, List, Optional, Set, Tuple, Union
 
 ACM_OPEN_LIST_URL = "https://libraries.acm.org/acmopen/open-participants"
+
+# The ACM article types that need an ACM Open contact author, an APC waiver or an article processing
+# charge (APC): "research article" (full paper) and short paper ("Article Types Eligible for Open Access
+# Publishing Under ACM OPEN", https://libraries.acm.org/acmopen/article-types, checked 18 December 2026).
+# The third APC-eligible type, survey article, is not a conference article type. Demonstrations, extended
+# abstracts, tutorials, posters, work-in-progress papers and the other types are not APC-eligible.
+APC_ARTICLE_TYPES = ("full paper", "short paper")
+
+# Email domains that are not an institution's. ACM Open needs the institutional email of the contact author.
+PERSONAL_EMAIL = re.compile(
+    r"@(?:(?:gmail|googlemail|outlook|hotmail|live|msn|yahoo|ymail|icloud|me|mac|aol|proton|protonmail|pm|gmx|"
+    r"yandex|qq|163|126|foxmail|naver|hanmail)\.(?:com|net|me|[a-z]{2}|co\.[a-z]{2}|com\.[a-z]{2})"
+    r"|web\.de|mail\.ru)$", re.IGNORECASE)
+
+
+@dataclass(frozen=True)
+class AcmOpenStatus:
+    """
+    The ACM Open situation of a paper, from the ACM Open members of its authors
+    (Author.acm_open_member). kind is one of:
+
+    - "member": the contact author is at an ACM Open institution, with an
+      institutional email: ACM will waive the APC
+    - "personal_email": the contact author is at an ACM Open institution, but
+      with a personal email (PERSONAL_EMAIL), which ACM cannot match to it
+    - "co_author": the contact author is not at an ACM Open institution, but
+      the co-authors in members are
+    - "none": no author is at an ACM Open institution
+    """
+    kind: str
+    members: Tuple = ()
+
+    def members_are(self) -> str:
+        """'A (X) is', 'A (X) and B (Y) are' or 'A (X), B (Y) and C (Z) are'."""
+        names = [f"{a.full_name} ({a.acm_open_member})" for a in self.members]
+        if len(names) == 1:
+            return f"{names[0]} is"
+        return f"{', '.join(names[:-1])} and {names[-1]} are"
+
+
+def acm_open_status(paper) -> AcmOpenStatus:
+    """The AcmOpenStatus of a Paper. The emails and the loader's warnings both use it."""
+    contact = paper.contact_author
+    if contact.acm_open_member:
+        personal = contact.has_email and PERSONAL_EMAIL.search(contact.email)
+        return AcmOpenStatus("personal_email" if personal else "member")
+    members = tuple(a for a in paper.authors if a.acm_open_member)
+    return AcmOpenStatus("co_author", members) if members else AcmOpenStatus("none")
+
 
 # "University" in other languages, after the replacements in normalise().
 _UNIVERSITY = {w: "university" for w in ("universitat", "universite", "universita", "universiteit", "universitet",

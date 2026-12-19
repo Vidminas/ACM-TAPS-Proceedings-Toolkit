@@ -7,7 +7,7 @@ This toolkit is for the **Proceedings Chair** of **CHIIR 2027**. It moves the da
 | Step in the notebook | Result |
 |---|---|
 | 1–3 Load and examine the EasyChair export | A count of the decisions, a count of papers for each paper type, and a list of problems to correct |
-| 4 Ask the authors to examine their headings | A heading preview for each paper and an email template |
+| 4 Send each contact author an email about their paper | A draft email (.eml) for each paper, to the contact author with the co-authors in Cc, to open and send from any mail client, and an HTML page to check all the emails: the heading data, what to correct or confirm, and (for full and short papers) open access and APCs |
 | 5 Make the eRights upload | eRights CSV files with 35 columns, ACM XML, the results of the cross-checks, and a list of accepted papers (`.docx`) |
 | 6 Send one paper again | CSV and XML for one paper, after ACM removes that paper from TAPS and eRights |
 | 7 Table of contents | A table of contents with page numbers, from the TAPS file `ExportMetadata.xlsx` |
@@ -47,7 +47,7 @@ To try the toolkit with invented data, do these steps:
    .venv/bin/python tests/make_fixtures.py ~/CHIIR2027-demo
    ```
 
-2. In step 1 of the notebook, set `DATA_DIR = Path.home() / "CHIIR2027-demo"`.
+2. In step 1 of the notebook, set `DATA_DIR = Path.home() / "CHIIR2027-demo"` and `EASYCHAIR_EXPORT = DATA_DIR / "export.xlsx"`.
 
 ## Lessons from the previous CHIIR chairs
 
@@ -57,8 +57,8 @@ The toolkit includes these lessons:
   - It finds affiliations that contain too much detail (`affiliation_too_detailed`).
   - It makes a heading preview. Send this preview to the authors before the eRights upload.
   - It gives a procedure to send one paper again. Use it for the one or two papers that still have problems.
-- **There is only one contact author: the first author who has the corresponding mark.** Authors often mark more than one author as corresponding. Previously, ACM sent emails to the last marked author. This author was usually a senior author who did not reply. Now the contact author is the first marked author who has an email, and the toolkit prefers a marked author at an ACM Open institution. The toolkit shows all papers that have more than one marked author.
-- **Authors do not always read the instructions.** Be prepared to send the email template in step 4 more than once.
+- **There is only one contact author.** Authors often mark more than one author as corresponding. Previously, ACM sent emails to the last marked author. This author was usually a senior author who did not reply. Now the toolkit selects one of the marked authors: usually the one who submitted the paper, or one at an ACM Open institution (see "Contact author"). The toolkit shows all papers that have more than one marked author.
+- **Authors do not always read the instructions.** Be prepared to send the email of step 4 more than once.
 
 ## Command line
 
@@ -67,7 +67,7 @@ The scripts are in the `scripts` folder. Run them from the root folder of the re
 The command line uses the same settings file as the notebook. The last cell of the notebook shows the command for your data. Use this command to do the export again without Jupyter. For example:
 
 ```bash
-.venv/bin/python -m scripts.easychair_to_acm --config config/chiir2027.json --input submission.csv author.csv --format csv --event_id 1234567 --submission_date 15-OCT-2026 --approval_date 01-DEC-2026 --output ~/CHIIR2027-proceedings/output/
+.venv/bin/python -m scripts.easychair_to_acm --config config/chiir2027.json --input ~/CHIIR2027-proceedings/export.xlsx --format csv --event_id 1234567 --submission_date 15-OCT-2026 --approval_date 01-DEC-2026 --output ~/CHIIR2027-proceedings/output/
 ```
 
 These are the other formats:
@@ -101,6 +101,7 @@ toolkit/                      library
   model.py                      Pydantic models: Author, Paper, Track, ProceedingsExport
   affiliations.py               affiliation cleaning, checks and the affiliation map
   previews.py                   heading previews, paper lists, summary
+  author_emails.py              emails to the contact authors (step 4 of the notebook)
 templates/                    CHIIR 2026 front matter, for use as a starting point
 tests/                        pytest tests, in the same folders as toolkit/; make_fixtures.py makes invented EasyChair and TAPS data
 ```
@@ -113,7 +114,7 @@ This section is for maintainers. For the procedure of each year, use the noteboo
 
 ```
 EasyChair export ──► toolkit.easychair ──► ProceedingsExport ──► toolkit.acm_erights ──► eRights CSV / ACM XML
- (xlsx or CSV pair)   (read, rules, load)    (toolkit.model)    └► toolkit.previews ──► heading preview, lists
+ (xlsx or CSV files)  (read, rules, load)    (toolkit.model)    └► toolkit.previews ──► heading preview, lists
 ```
 
 After each export, `toolkit.acm_erights.crosscheck` compares the files with the EasyChair export.
@@ -122,8 +123,10 @@ After each export, `toolkit.acm_erights.crosscheck` compares the files with the 
 
 The function `read_easychair()` reads one of these two inputs:
 
-- The Excel workbook, with the sheets `Submissions` and `Authors`
-- The CSV pair, `submission.csv` and `author.csv`
+- The Excel workbook, with the sheets `Submissions`, `Authors` and `Submission files`
+- The CSV files of the same three tables, in this sequence: `submission.csv`, `author.csv` and `submission_file.csv`. The file names can be different.
+
+In EasyChair, tick the three tables at **Conference → Conference data download**. Without the table `Submission files`, the function still reads the data, but the submitters are unknown. The contact author can then be a different person (see "Contact author"), and the loader records the warning `submitters_unknown`.
 
 The function changes known column names to one set of names. For example, `Organization` in the CSV file becomes `Affiliation`, and `Corresponding author` becomes `Corresponding?`.
 
@@ -161,20 +164,22 @@ If there is no `Authors` column, the loader uses the sequence of the rows. It re
 
 Each paper has one contact author. The loader selects the contact author in this sequence:
 
+0. The author who submitted the paper (uploaded its first version), if that author has an email and the corresponding mark, or if no author with the mark has an email. For the paper types that pay an APC (ACM article types `full paper` and `short paper`), if the submitter is not at an ACM Open institution, the first author with the corresponding mark who has an email and is at one, if any: the loader then records the warning `submitter_not_acm_open`. This information is in the table `Submission files`. If it selects a submitter without the corresponding mark, the loader records the warning `submitter_not_corresponding`.
 1. The **first** author with the corresponding mark who has an email and is at an ACM Open institution. If no such author is at an ACM Open institution, the first author with the corresponding mark who has an email.
 2. If there is no such author, the first author who has an email. The loader records the warning `contact_author_priority_2`.
 3. If no author has an email, the first author. The loader records the error `contact_author_priority_3`.
 
-If more than one author has the corresponding mark, the loader records the warning `multiple_corresponding`. This warning gives the name of the author who will receive the ACM emails, and the ACM Open member of that author.
+If more than one author has the corresponding mark, the loader records the warning `multiple_corresponding`. This warning gives the name of the author who will receive the ACM emails, and the ACM Open member of that author. The ACM Open warnings (`contact_not_acm_open`) show a paper whose contact author is not at an ACM Open institution, but a co-author is.
 
 #### ACM Open
 
-ACM Open institutions pay for the open access publishing of their authors. If no author of a paper is at an ACM Open institution, the authors may have to pay an article processing charge (APC). The ACM document on the CSV fields says that if a co-author is at an ACM Open institution, ACM needs the institutional email of that co-author.
+ACM Open institutions pay for the open access publishing of their authors. If no author of a paper is at an ACM Open institution, the authors may have to pay an article processing charge (APC). Only full papers and short papers (ACM article types `full paper` and `short paper`) are [APC-eligible](https://libraries.acm.org/acmopen/article-types); demonstrations, extended abstracts, tutorials, work in progress and the other types are published without a charge. The list is `APC_ARTICLE_TYPES` in `toolkit/acm_open.py`. The loader records the ACM Open warnings only for these types, and only their author emails explain APCs. The ACM document on the CSV fields says that if a co-author is at an ACM Open institution, ACM needs the institutional email of that co-author.
 
 The loader compares the affiliation of each author with the member list in `config/acm_open_members.json`. Then it records these warnings:
 
 - `contact_not_acm_open`: the contact author is not at an ACM Open institution, but a co-author is. The warning gives the names of these co-authors.
 - `no_acm_open_author`: no author of the paper is at an ACM Open institution.
+- `contact_personal_email`: the contact author is at an ACM Open institution, but with a personal email (such as Gmail). ACM needs the institutional email to waive the APC.
 
 The file is a copy of ACM's [list of members](https://libraries.acm.org/acmopen/open-participants), grouped by country (checked 18 December 2026). An affiliation agrees with a member in one of three ways:
 
@@ -223,7 +228,7 @@ The file `affiliations_mapping.json` can replace full affiliation strings with a
 | Severity | Meaning | Examples |
 |---|---|---|
 | error | You must correct it. The export ends with exit status 1. | `no_accepted_papers`, `uncategorised`, `no_authors`, `contact_author_priority_3`, `duplicate_author_email` |
-| warning | Examine it. | `affiliation_too_detailed`, `multiple_corresponding`, `invalid_email`, `name_consistency`, `missing_approval_date`, `name_not_mixed_case`, `contact_not_acm_open`, `no_acm_open_author` |
+| warning | Examine it. | `submitters_unknown`, `affiliation_too_detailed`, `multiple_corresponding`, `submitter_not_corresponding`, `submitter_not_acm_open`, `invalid_email`, `name_consistency`, `missing_approval_date`, `name_not_mixed_case`, `contact_not_acm_open`, `no_acm_open_author`, `contact_personal_email` |
 | info | It is usually correct. | The same name with different emails, `affiliation_canonicalised` |
 
 If an email is not valid, the loader does not remove the author. It removes the email and records the warning `invalid_email`.

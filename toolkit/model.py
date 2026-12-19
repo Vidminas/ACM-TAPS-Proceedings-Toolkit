@@ -24,11 +24,12 @@ Usage:
     )
 """
 
-from typing import List, Optional, Dict, Literal
+from typing import List, Optional, Dict, Literal, Tuple
 from pydantic import BaseModel, ConfigDict, Field, PrivateAttr, field_validator, model_validator
 from datetime import datetime
 import re
 
+from .acm_open import APC_ARTICLE_TYPES
 from .affiliations import affiliation_detail_problems, split_affiliation
 
 
@@ -91,6 +92,12 @@ class Author(BaseModel):
         return str(v).strip()
 
     @property
+    def has_mixed_case_name(self) -> bool:
+        """False for 'ANA SILVA' or 'ana silva' (ACM wants 'Ana Silva'). Scripts without case count as mixed."""
+        letters = [c for c in self.full_name if c.isalpha() and c.lower() != c.upper()]
+        return len(letters) < 2 or any(c.isupper() for c in letters) and any(c.islower() for c in letters)
+
+    @property
     def has_email(self) -> bool:
         """True if the author has a non-empty email."""
         return self.email is not None  # the validator turns a blank email into None
@@ -109,6 +116,11 @@ class Author(BaseModel):
     def full_name(self) -> str:
         """Get full name."""
         return f"{self.first_name} {self.last_name}".strip()
+
+    @property
+    def printed_affiliation(self) -> str:
+        """The affiliation as TAPS prints it in the heading: "Department, Institution" (empty if none)."""
+        return ", ".join(filter(None, [self.department, self.institution]))
 
     @property
     def name_key(self) -> tuple:
@@ -152,9 +164,13 @@ class Paper(BaseModel):
     approval_date: Optional[datetime] = Field(None, description="Approval date")
     abstract: Optional[str] = Field(None, description="Paper abstract")
 
+    submitter_person_id: Optional[int] = Field(
+        None, description="EasyChair person ID of the author who submitted the paper (uploaded its first version)"
+    )
+
     # Set by validate_corresponding_author (see marked_corresponding and contact_priority)
     _marked_corresponding: List[Author] = PrivateAttr(default_factory=list)
-    _contact_priority: int = PrivateAttr(0)
+    _contact_priority: Optional[int] = PrivateAttr(None)
 
     @field_validator('title')
     @classmethod
@@ -168,7 +184,14 @@ class Paper(BaseModel):
     def validate_corresponding_author(self):
         """
         Ensure exactly one contact author per paper.
-        Priority: 1) First corresponding (✔) with valid email, preferring one
+        Priority: 0) The author who submitted the paper (submitter), if
+                     known, with a valid email, and either corresponding (✔)
+                     or no corresponding author has a valid email. But if the
+                     paper type pays an APC (APC_ARTICLE_TYPES) and the
+                     submitter is not at an ACM Open institution
+                     (acm_open_member): the first corresponding author with
+                     a valid email at one, if any
+                  1) First corresponding (✔) with valid email, preferring one
                      at an ACM Open institution (acm_open_member)
                   2) First author with valid email
                   3) First author (regardless of email)
@@ -177,13 +200,26 @@ class Paper(BaseModel):
         authors that were marked (marked_corresponding) and the priority it
         used (contact_priority), so the loader can report them.
         """
-        marked = [a for a in self.authors if a.is_corresponding]
+        # Pydantic runs this again when the paper goes into a Track. By then
+        # only the contact author is marked, so use the marks of the first run.
+        if self._contact_priority is not None:
+            marked = [a for a in self._marked_corresponding if any(a is b for b in self.authors)]
+        else:
+            marked = [a for a in self.authors if a.is_corresponding]
         with_email = [a for a in self.authors if a.has_email]
         marked_with_email = [a for a in marked if a.has_email]
 
-        if marked_with_email:
-            # One at an ACM Open institution first: the paper is then open
-            # access without an article processing charge
+        # Only marked authors, if one has an email: the authors chose them. The
+        # email only recommends an unmarked author at an ACM Open institution
+        submitter = self.submitter
+        if submitter and submitter.has_email and (not marked_with_email
+                                                  or any(a is submitter for a in marked_with_email)):
+            contact, priority = submitter, 0
+            if self.apc_eligible:
+                # An author at an ACM Open institution first: the paper is
+                # then open access without an article processing charge
+                contact = next((a for a in [submitter] + marked_with_email if a.acm_open_member), submitter)
+        elif marked_with_email:
             contact = next((a for a in marked_with_email if a.acm_open_member), marked_with_email[0])
             priority = 1
         elif with_email:
@@ -202,9 +238,26 @@ class Paper(BaseModel):
         return len(self.authors)
 
     @property
+    def apc_eligible(self) -> bool:
+        """True if ACM asks for an APC for this type of paper, unless ACM Open covers it."""
+        return self.acm_type in APC_ARTICLE_TYPES
+
+    @property
     def contact_author(self) -> Author:
         """The one author who receives the ACM emails (see validate_corresponding_author)."""
         return next(a for a in self.authors if a.is_corresponding)
+
+    @property
+    def submitter(self) -> Optional[Author]:
+        """The author who submitted the paper in EasyChair, if known."""
+        if self.submitter_person_id is None:
+            return None
+        return next((a for a in self.authors if a.person_id == self.submitter_person_id), None)
+
+    @property
+    def contact_is_submitter(self) -> bool:
+        """True if the contact author is known to have submitted the paper."""
+        return self.submitter is self.contact_author
 
     @property
     def marked_corresponding(self) -> List[Author]:
@@ -212,8 +265,25 @@ class Paper(BaseModel):
         return list(self._marked_corresponding)
 
     @property
+    def contact_was_marked(self) -> bool:
+        """True if the contact author was marked corresponding in the source."""
+        return any(a is self.contact_author for a in self._marked_corresponding)
+
+    def same_email_pairs(self) -> List[Tuple[Author, Author]]:
+        """Pairs (first author with the email, later author with the same email): eRights needs one email per
+        author of a paper."""
+        first_with, pairs = {}, []
+        for author in self.authors:
+            if author.has_email:
+                if author.email in first_with:
+                    pairs.append((first_with[author.email], author))
+                else:
+                    first_with[author.email] = author
+        return pairs
+
+    @property
     def contact_priority(self) -> int:
-        """How the contact author was chosen: 1, 2 or 3 (see validate_corresponding_author)."""
+        """How the contact author was chosen: 0, 1, 2 or 3 (see validate_corresponding_author)."""
         return self._contact_priority
 
     @property
@@ -298,6 +368,7 @@ class ProceedingsExport(BaseModel):
     tracks: List[Track] = Field(default_factory=list, description="All tracks")
     decision_counts: Dict[str, int] = Field(default_factory=dict, description="Submissions per EasyChair decision")
     validation_issues: List[ValidationIssue] = Field(default_factory=list, description="Validation issues")
+    acm_open_checked: bool = Field(False, description="Whether the authors were matched with ACM Open members")
 
     # Statistics
     total_papers: int = Field(default=0, description="Total number of papers")

@@ -84,9 +84,9 @@ def heading_previews(export: ProceedingsExport) -> List[Dict[str, str]]:
                 "",
             ]
             for seq, author in enumerate(paper.authors, start=1):
-                affiliation = ", ".join(filter(None, [author.department, author.institution])) or "(no affiliation)"
+                affiliation = author.printed_affiliation or "(no affiliation)"
                 country = author.country or "(no country)"
-                marker = "   ← contact author (receives ACM emails)" if author is contact else ""
+                marker = "   ← corresponding author (will receive the ACM emails)" if author is contact else ""
                 lines.append(f"  {seq}. {author.full_name}{marker}")
                 lines.append(f"     {affiliation}, {country}")
                 lines.append(f"     {author.email or '(no email)'}")

@@ -7,12 +7,13 @@ Command-line version of steps 3–7 of the runbook notebook
 notebook (--config config/chiir2027.json), so the same run can be
 repeated headlessly. Run it from the root folder of the repository.
 
-Input is either the EasyChair Excel workbook or the CSV pair (submission.csv
-author.csv). Both are in EasyChair at Conference → Conference data download.
+Input is the EasyChair export, from Conference → Conference data download, with
+the tables Submissions, Authors and Submission files: the Excel workbook, or the
+three CSV files in this sequence (submission.csv author.csv submission_file.csv).
 
 Usage:
     # eRights CSV files (one per paper type + combined) for upload
-    python -m scripts.easychair_to_acm --config config/chiir2027.json --input submission.csv author.csv \\
+    python -m scripts.easychair_to_acm --config config/chiir2027.json --input export.xlsx \\
         --format csv --event_id 1234567 --output ~/CHIIR2027-proceedings/output/
 
     # ACM/Sheridan XML
@@ -117,7 +118,8 @@ def main(argv=None):
     parser.add_argument("--config", required=True, metavar="JSON",
                         help="Settings of the year, e.g. config/chiir2027.json")
     parser.add_argument("--input", required=True, nargs="+", metavar="FILE",
-                        help="EasyChair Excel workbook, or submission.csv author.csv")
+                        help="EasyChair Excel workbook, or the CSV files submission.csv author.csv "
+                             "submission_file.csv (tables Submissions, Authors and Submission files)")
     parser.add_argument("--format", choices=["csv", "xml", "txt", "md", "preview"], default="csv",
                         help="Output format (default: csv)")
     parser.add_argument("--output", required=True, metavar="PATH",

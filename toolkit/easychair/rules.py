@@ -50,6 +50,11 @@ class PaperType(BaseModel):
     prefix: str = Field(..., description="Event tracking number prefix, e.g. 'fp' -> fp123")
     heading: Optional[str] = Field(None, description="Section heading for lists/ToC (defaults to name)")
     file_stem: Optional[str] = Field(None, description="Per-type CSV file name part (defaults to name)")
+    call_url: Optional[str] = Field(None, description="The call for papers of the type (in the author emails)")
+    anonymous: bool = Field(True, description="Whether submissions were anonymous, so the final version must be "
+                                              "de-anonymised (in the author emails)")
+    final_version: str = Field("", description="What the final version of this type needs, from its call for papers "
+                                               "(in the author emails)")
 
     @field_validator("acm_type")
     @classmethod

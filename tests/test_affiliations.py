@@ -97,3 +97,9 @@ def test_exports_write_the_department_in_its_own_field(tmp_path):
     affiliation = ET.parse(tmp_path / "out.xml").getroot().find("paper/authors/author/affiliations/affiliation")
     assert affiliation.findtext("department") == "School of Computing Science"
     assert affiliation.findtext("institution") == "University of Glasgow"
+
+
+def test_two_names_joined_by_an_ampersand_may_be_two_institutions():
+    assert "may combine several institutions" in affiliation_detail_problems("Examplesoft & Samplecorp")
+    assert "may combine several institutions" not in affiliation_detail_problems("Example-Satellite GmbH & Co. KG")
+    assert "may combine several institutions" in affiliation_detail_problems("University of Riverton and Example Center GmbH")

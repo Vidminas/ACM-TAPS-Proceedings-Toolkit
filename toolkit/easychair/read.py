@@ -4,18 +4,26 @@ Read an EasyChair export
 
 Reads one of the two EasyChair downloads into two DataFrames with one set of
 column names. Both downloads are in EasyChair at Conference → Conference data
-download, and both give the same result:
+download. Tick the tables 'Submissions', 'Authors' and 'Submission files':
 
-- the Excel workbook with the sheets 'Submissions' and 'Authors'
-- the CSV pair: submission.csv and author.csv
+- the Excel workbook has one sheet for each table
+- the CSV download has one file for each table: submission.csv, author.csv and
+  submission_file.csv, in this sequence (the file names do not matter)
+
+The table 'Submission files' gives the submissions the column 'Submitter #':
+the person number of the author who uploaded the first version of the paper,
+that is, the author who submitted it. Without it, the submitters are unknown.
 """
 
+import logging
 from pathlib import Path
 from typing import Dict, Sequence, Tuple, Union
 
 import pandas as pd
 
 from ..workbook import open_workbook
+
+logger = logging.getLogger(__name__)
 
 Source = Union[str, Path, Sequence[Union[str, Path]]]
 
@@ -38,6 +46,14 @@ SUBMISSION_COLUMNS = {
     "abstract": "Abstract",
     "approval date": "Approval date",
     "deleted": "Deleted",
+    "deleted?": "Deleted",
+}
+
+
+FILE_COLUMNS = {
+    "submission #": "Submission #",
+    "version": "Version",
+    "author #": "Author #",
 }
 
 
@@ -92,13 +108,21 @@ def _read_csv(path: Union[str, Path]) -> pd.DataFrame:
         return pd.read_csv(path, encoding="mac_roman", dtype=str, keep_default_na=False)
 
 
+def _with_integers(df: pd.DataFrame, columns: Sequence[str]) -> pd.DataFrame:
+    """The rows with a number in each of these columns, as integers."""
+    numbers = df[columns].apply(pd.to_numeric, errors="coerce").dropna().astype(int)
+    return df.loc[numbers.index].assign(**numbers)
+
+
 def read_easychair(source: Source) -> Tuple[pd.DataFrame, pd.DataFrame]:
     """
     Read an EasyChair export into (submissions_df, authors_df) with canonical
     column names.
 
     Args:
-        source: path to the Excel workbook, or a (submission.csv, author.csv) pair
+        source: path to the Excel workbook, or the CSV files (submission.csv,
+            author.csv, submission_file.csv); without the last file, the
+            submitters are unknown
 
     Raises:
         FileNotFoundError: If an input file is missing
@@ -110,22 +134,24 @@ def read_easychair(source: Source) -> Tuple[pd.DataFrame, pd.DataFrame]:
             raise FileNotFoundError(f"EasyChair export not found: {path}")
         if path.suffix.lower() not in (".xlsx", ".xls"):
             raise ValueError(
-                f"{path.name}: expected an Excel workbook, or a (submission.csv, author.csv) pair"
+                f"{path.name}: expected an Excel workbook, or the files (submission.csv, author.csv, submission_file.csv)"
             )
         excel = open_workbook(path)
         try:
             submissions_df = pd.read_excel(excel, "Submissions")
             authors_df = pd.read_excel(excel, "Authors")
+            files_sheet = next((s for s in excel.sheet_names if s.lower() == "submission files"), None)
+            files_df = pd.read_excel(excel, files_sheet) if files_sheet else None
         except ValueError as e:
             raise ValueError(f"Error reading Excel sheets: {e}")
     else:
         paths = [Path(p) for p in source]
-        if len(paths) != 2:
-            raise ValueError("Expected exactly two CSV files: submission.csv and author.csv")
+        if len(paths) not in (2, 3):
+            raise ValueError("Expected the CSV files submission.csv, author.csv and submission_file.csv")
         for path in paths:
             if not path.exists():
                 raise FileNotFoundError(f"EasyChair export not found: {path}")
-        submissions_df, authors_df = _read_csv(paths[0]), _read_csv(paths[1])
+        submissions_df, authors_df, files_df = [_read_csv(path) for path in paths] + [None] * (3 - len(paths))
 
     submissions_df = _normalize_columns(submissions_df, SUBMISSION_COLUMNS)
     authors_df = _normalize_columns(authors_df, AUTHOR_COLUMNS)
@@ -141,18 +167,32 @@ def read_easychair(source: Source) -> Tuple[pd.DataFrame, pd.DataFrame]:
         if missing:
             raise KeyError(f"{name} data is missing columns {missing}. Found: {list(df.columns)}")
 
-    submissions_df["#"] = pd.to_numeric(submissions_df["#"], errors="coerce")
-    submissions_df = submissions_df.dropna(subset=["#"])
-    submissions_df["#"] = submissions_df["#"].astype(int)
-    authors_df["Submission #"] = pd.to_numeric(authors_df["Submission #"], errors="coerce")
-    authors_df = authors_df.dropna(subset=["Submission #"])
-    authors_df["Submission #"] = authors_df["Submission #"].astype(int)
+    submissions_df = _with_integers(submissions_df, ["#"])
+    authors_df = _with_integers(authors_df, ["Submission #"])
 
     for col in ("Email", "Affiliation", "Country", "Web page", "Corresponding?"):
         if col not in authors_df.columns:
             authors_df[col] = ""
+    submissions_df["Submitter #"] = submissions_df["#"].map({} if files_df is None else first_uploaders(files_df))
 
     return submissions_df.reset_index(drop=True), authors_df.reset_index(drop=True)
+
+
+def first_uploaders(files_df: pd.DataFrame) -> Dict[int, int]:
+    """
+    {submission number: person number of the author who uploaded its first
+    version}, from the table 'Submission files'. Later versions can come from
+    another author, or from a chair, so only the first version counts. Empty
+    (with an error in the log) if the table lacks a column, so the other contact rules apply.
+    """
+    files_df = _normalize_columns(files_df, FILE_COLUMNS)
+    missing = [c for c in FILE_COLUMNS.values() if c not in files_df.columns]
+    if missing:
+        logger.error("The table 'Submission files' has no column %s; the submitters are unknown. Found: %s",
+                     ", ".join(repr(c) for c in missing), list(files_df.columns))
+        return {}
+    files = _with_integers(files_df, list(FILE_COLUMNS.values())).sort_values("Version", kind="stable")
+    return files.drop_duplicates("Submission #").set_index("Submission #")["Author #"].to_dict()
 
 
 def drop_deleted(submissions_df: pd.DataFrame) -> Tuple[pd.DataFrame, int]:

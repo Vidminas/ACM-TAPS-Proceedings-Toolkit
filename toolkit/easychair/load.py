@@ -10,7 +10,7 @@ Usage:
     from toolkit.easychair.load import load_easychair_data
 
     export = load_easychair_data(
-        "export.xlsx",                           # or ("submission.csv", "author.csv")
+        "export.xlsx",                           # or ("submission.csv", "author.csv", "submission_file.csv")
         config,                                  # toolkit.easychair.rules.ConferenceConfig
         submission_date_override="22-JAN-2027",  # Optional
         approval_date_override="02-APR-2027",    # Optional
@@ -26,7 +26,7 @@ from typing import Dict, List, Optional
 import pandas as pd
 from pydantic import ValidationError
 
-from ..acm_open import AcmOpenMembers
+from ..acm_open import AcmOpenMembers, acm_open_status
 from ..model import (
     Author, Paper, Track, ProceedingsExport,
     validate_proceedings_export
@@ -121,7 +121,8 @@ def load_easychair_data(
     Load and validate EasyChair export data.
 
     Args:
-        source: Excel workbook path, or (submission.csv, author.csv) pair
+        source: Excel workbook path, or the paths of the CSV files (submission.csv,
+            author.csv, submission_file.csv); see read_easychair
         config: Conference settings (accepted decisions, categories, paper types)
         track_filter: Optional track name to filter
         paper_id_filter: Optional paper ID to filter (submission number)
@@ -133,9 +134,9 @@ def load_easychair_data(
             (see load_affiliation_mapping); off by default because it changes
             what authors typed, and that is what TAPS prints
         acm_open_members: Optional ACM Open members (see toolkit/acm_open.py).
-            If given, the contact author is the first corresponding author at
-            an ACM Open institution, and the loader warns when the contact
-            author is not at one
+            If given, they affect the choice of the contact author (see
+            Paper.validate_corresponding_author), and the loader adds the ACM
+            Open warnings for papers that pay an APC
         logger: Optional logger instance
 
     Returns:
@@ -168,7 +169,8 @@ def load_easychair_data(
             raise ValueError(f"Invalid approval date: {e}")
 
     # Initialize export object
-    export = ProceedingsExport(proceeding_id=proceeding_id, conference_name=config.label)
+    export = ProceedingsExport(proceeding_id=proceeding_id, conference_name=config.label,
+                               acm_open_checked=bool(acm_open_members))
 
     logger.info(f"Loading EasyChair export: {source}")
     submissions_df, authors_df = read_easychair(source)
@@ -183,6 +185,13 @@ def load_easychair_data(
             "info",
             "deleted_submissions_skipped",
             f"Skipped {deleted_count} submission(s) marked as deleted in EasyChair",
+        )
+    if submissions_df["Submitter #"].isna().all():
+        export.add_issue(
+            "warning",
+            "submitters_unknown",
+            "The EasyChair export does not show who submitted the papers, so the contact authors can be different; "
+            "download it again, with the table 'Submission files' ticked (for CSV files, give all three files)",
         )
 
     # Validate section_column if provided
@@ -404,6 +413,11 @@ def consolidate_duplicate_authors(
     return authors_df
 
 
+def _optional_int(value) -> Optional[int]:
+    value = pd.to_numeric(value, errors="coerce")
+    return None if pd.isna(value) else int(value)
+
+
 def _optional_str(value) -> Optional[str]:
     if value is None or pd.isna(value):
         return None
@@ -426,24 +440,17 @@ def _record_acm_author_problems(paper: Paper, export: ProceedingsExport) -> None
     one paper with the same email (an upload error), and a name that is not in
     mixed case (ACM wants 'Ana Silva', not 'ANA SILVA' or 'ana silva').
     """
-    seen = {}
+    for first, author in paper.same_email_pairs():
+        export.add_issue(
+            "error",
+            "duplicate_author_email",
+            f"{first.full_name} and {author.full_name} have the same email {author.email}; "
+            f"eRights needs a different email for each author of a paper",
+            paper_id=paper.submission_id,
+            author_name=author.full_name,
+        )
     for author in paper.authors:
-        if not author.has_email:
-            continue
-        if author.email in seen:
-            export.add_issue(
-                "error",
-                "duplicate_author_email",
-                f"{seen[author.email]} and {author.full_name} have the same email {author.email}; "
-                f"eRights needs a different email for each author of a paper",
-                paper_id=paper.submission_id,
-                author_name=author.full_name,
-            )
-        else:
-            seen[author.email] = author.full_name
-    for author in paper.authors:
-        letters = [c for c in author.full_name if c.isalpha() and c.lower() != c.upper()]
-        if len(letters) > 1 and (all(c.isupper() for c in letters) or all(c.islower() for c in letters)):
+        if not author.has_mixed_case_name:
             export.add_issue(
                 "warning",
                 "name_not_mixed_case",
@@ -456,26 +463,35 @@ def _record_acm_author_problems(paper: Paper, export: ProceedingsExport) -> None
 
 def _record_acm_open_problems(paper: Paper, export: ProceedingsExport) -> None:
     """
-    Warn if the contact author is not at an ACM Open institution. If a co-author
-    is, the paper can still be open access without a charge: ACM asks for that
-    co-author's institutional email. If no author is, the authors may have to
-    pay an article processing charge (APC).
+    Warn if the contact author of an APC-eligible paper (Paper.apc_eligible)
+    is not at an ACM Open institution, or is at one with a personal email (see
+    acm_open_status). If a co-author is at one, the paper can still be open
+    access without a charge: ACM asks for that co-author's institutional email.
+    If no author is, the authors may have to pay an article processing charge
+    (APC).
     """
     contact = paper.contact_author
-    if contact.acm_open_member:
-        return
-    members = [a for a in paper.authors if a.acm_open_member]
-    if members:
-        names = ", ".join(f"{a.full_name} ({a.acm_open_member})" for a in members)
+    status = acm_open_status(paper)
+    if status.kind == "personal_email":
         export.add_issue(
             "warning",
-            "contact_not_acm_open",
-            f"Contact author {contact.full_name} is not at an ACM Open institution, but {names} "
-            f"is; give ACM the institutional email of that author for open access without a charge",
+            "contact_personal_email",
+            f"Contact author {contact.full_name} is at an ACM Open institution ({contact.acm_open_member}), but "
+            f"{contact.email} is not an institutional email; ACM needs the institutional email to waive the APC",
             paper_id=paper.submission_id,
             author_name=contact.full_name,
         )
-    else:
+    elif status.kind == "co_author":
+        that_author = "that author" if len(status.members) == 1 else "one of them"
+        export.add_issue(
+            "warning",
+            "contact_not_acm_open",
+            f"Contact author {contact.full_name} is not at an ACM Open institution, but "
+            f"{status.members_are()}; give ACM the institutional email of {that_author} for open access without a charge",
+            paper_id=paper.submission_id,
+            author_name=contact.full_name,
+        )
+    elif status.kind == "none":
         export.add_issue(
             "warning",
             "no_acm_open_author",
@@ -497,7 +513,6 @@ def build_author(
     Create an Author from an Authors row. An invalid email never drops the
     author: the email is left blank and a warning is recorded instead.
     """
-    person_id = pd.to_numeric(author_row.get("Person #"), errors="coerce")
     fields = dict(
         first_name=str(author_row.get("First name", "")),
         last_name=str(author_row.get("Last name", "")),
@@ -506,7 +521,7 @@ def build_author(
         country=_optional_str(author_row.get("Country")),
         web_page=_optional_str(author_row.get("Web page")),
         is_corresponding=is_ticked(author_row.get("Corresponding?")),
-        person_id=int(person_id) if pd.notna(person_id) else None,
+        person_id=_optional_int(author_row.get("Person #")),
     )
     try:
         return Author(**fields)
@@ -693,10 +708,11 @@ def load_paper_from_submission(
             abstract=clean_text(submission.get("Abstract", "")) or None,
             submitted_date=submitted_date,
             approval_date=approval_date,
+            submitter_person_id=_optional_int(submission.get("Submitter #")),
         )
 
         _record_acm_author_problems(paper, export)
-        if acm_open_members:
+        if acm_open_members and paper.apc_eligible:  # other types pay no APC
             _record_acm_open_problems(paper, export)
 
         # Paper.validate_corresponding_author chose the contact author; report
@@ -711,7 +727,27 @@ def load_paper_from_submission(
                 "multiple_corresponding",
                 f"{len(marked)} authors marked corresponding ({names}); "
                 f"contact author will be {contact.full_name} <{contact.email or 'no email'}>"
+                + (" (the submitter)" if paper.contact_is_submitter else "")
                 + (f" (ACM Open: {contact.acm_open_member})" if contact.acm_open_member else ""),
+                paper_id=submission_id,
+                author_name=contact.full_name,
+            )
+
+        if paper.contact_priority == 0 and not paper.contact_is_submitter:
+            export.add_issue(
+                "warning",
+                "submitter_not_acm_open",
+                f"{paper.submitter.full_name} submitted the paper but is not at an ACM Open institution; "
+                f"contact author will be {contact.full_name} (ACM Open: {contact.acm_open_member})",
+                paper_id=submission_id,
+                author_name=contact.full_name,
+            )
+        if paper.contact_is_submitter and not paper.contact_was_marked:
+            export.add_issue(
+                "warning",
+                "submitter_not_corresponding",
+                f"Contact author {contact.full_name} submitted the paper but is not marked corresponding"
+                + (f" (marked, with no email: {', '.join(a.full_name for a in marked)})" if marked else ""),
                 paper_id=submission_id,
                 author_name=contact.full_name,
             )

@@ -3,15 +3,15 @@
   "year": 2027,
   "accepted_decisions": ["accept", "probably accept"],
   "paper_types": [
-    {"name": "Full Paper", "acm_type": "full paper", "prefix": "fp", "heading": "Full Papers", "file_stem": "Full-Papers"},
-    {"name": "Short Paper", "acm_type": "short paper", "prefix": "sp", "heading": "Short Papers", "file_stem": "Short-Papers"},
-    {"name": "Demonstration Paper", "acm_type": "demonstration", "prefix": "dp", "heading": "Demonstrations", "file_stem": "Demonstrations"},
-    {"name": "Design Paper", "acm_type": "demonstration", "prefix": "ds", "heading": "Design Papers", "file_stem": "Design-Papers"},
-    {"name": "Resource Paper", "acm_type": "short paper", "prefix": "rp", "heading": "Resource Papers", "file_stem": "Resource-Papers"},
-    {"name": "Industry Paper", "acm_type": "short paper", "prefix": "ip", "heading": "Industry Papers", "file_stem": "Industry-Papers"},
-    {"name": "Doctoral Consortium", "acm_type": "work-in-progress", "prefix": "dc", "heading": "Doctoral Consortium", "file_stem": "Doctoral-Consortium"},
-    {"name": "Tutorial", "acm_type": "tutorial", "prefix": "tp", "heading": "Tutorials", "file_stem": "Tutorials"},
-    {"name": "Workshop", "acm_type": "extended abstract", "prefix": "wk", "heading": "Workshops", "file_stem": "Workshops"}
+    {"name": "Full Paper", "acm_type": "full paper", "prefix": "fp", "heading": "Full Papers", "file_stem": "Full-Papers", "call_url": "https://chiir2027.github.io/full-papers.html", "final_version": "Full and perspective papers will be presented orally at the conference."},
+    {"name": "Short Paper", "acm_type": "short paper", "prefix": "sp", "heading": "Short Papers", "file_stem": "Short-Papers", "call_url": "https://chiir2027.github.io/short-papers.html", "final_version": "Short papers will be presented as posters."},
+    {"name": "Demonstration Paper", "acm_type": "demonstration", "prefix": "dp", "heading": "Demonstrations", "file_stem": "Demonstrations", "call_url": "https://chiir2027.github.io/demo-and-design-papers.html", "final_version": "Make your demo available, for example in a public repository, and link to it. Demo papers will be presented in an interactive session."},
+    {"name": "Design Paper", "acm_type": "demonstration", "prefix": "ds", "heading": "Design Papers", "file_stem": "Design-Papers", "call_url": "https://chiir2027.github.io/demo-and-design-papers.html", "final_version": "Make your design artefacts available, for example in a public repository, and link to them. Design papers will be presented in an interactive session."},
+    {"name": "Resource Paper", "acm_type": "short paper", "prefix": "rp", "heading": "Resource Papers", "file_stem": "Resource-Papers", "call_url": "https://chiir2027.github.io/resource-papers.html", "final_version": "Give the public URL of the dataset, or the public web page or repository of the software with its dependencies and installation instructions, with a licence that allows anyone to use it legally and freely. Resource papers will be presented in a poster session."},
+    {"name": "Industry Paper", "acm_type": "short paper", "prefix": "ip", "heading": "Industry Papers", "file_stem": "Industry-Papers", "call_url": "https://chiir2027.github.io/industry-papers.html", "anonymous": false},
+    {"name": "Doctoral Consortium", "acm_type": "work-in-progress", "prefix": "dc", "heading": "Doctoral Consortium", "file_stem": "Doctoral-Consortium", "call_url": "https://chiir2027.github.io/doctoral-consortium-papers.html", "anonymous": false, "final_version": "Remove the appendix with the student and advisor statements: it will not be published."},
+    {"name": "Tutorial", "acm_type": "tutorial", "prefix": "tp", "heading": "Tutorials", "file_stem": "Tutorials", "call_url": "https://chiir2027.github.io/tutorials.html", "anonymous": false, "final_version": "The extended abstract of your tutorial will be published in the proceedings."},
+    {"name": "Workshop", "acm_type": "extended abstract", "prefix": "wk", "heading": "Workshops", "file_stem": "Workshops", "call_url": "https://chiir2027.github.io/workshops.html", "anonymous": false, "final_version": "The extended abstract of your workshop will be published in the proceedings."}
   ],
   "category_rules": [
     {"field": "track name", "equals": ["Full & Perspective"], "paper_type": "Full Paper"},

@@ -33,7 +33,7 @@ def xlsx_export(files):
 
 @pytest.fixture(scope="module")
 def csv_export(files):
-    return load_easychair_data((files["submission_csv"], files["author_csv"]), CONFIG)
+    return load_easychair_data((files["submission_csv"], files["author_csv"], files["files_csv"]), CONFIG)
 
 
 def test_excel_and_csv_inputs_give_identical_models(xlsx_export, csv_export):
@@ -157,7 +157,7 @@ def test_xml_crosscheck_passes(files, xlsx_export, tmp_path):
     out = tmp_path / "out.xml"
     export_to_xml(xlsx_export, str(out))
     assert check_xml_against_source(files["xlsx"], CONFIG, out) == []
-    pair = (files["submission_csv"], files["author_csv"])
+    pair = (files["submission_csv"], files["author_csv"], files["files_csv"])
     assert check_xml_against_source(pair, CONFIG, out) == []
 
 
@@ -181,7 +181,7 @@ def test_reissue_single_paper(files, tmp_path):
 def test_heading_preview_marks_contact(xlsx_export):
     preview = {p["paper_id"]: p for p in heading_previews(xlsx_export)}["1"]
     assert preview["contact_email"] == "bram@example.nl"
-    assert "Bram Visser   ← contact author" in preview["text"]
+    assert "Bram Visser   ← corresponding author" in preview["text"]
 
 
 def test_table_of_contents(files, tmp_path):

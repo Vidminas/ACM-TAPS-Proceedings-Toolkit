@@ -16,10 +16,7 @@ from toolkit.model import (
     validate_author_name_consistency,
 )
 
-
-def make_paper(authors, submission_id=1, title="Paper"):
-    return Paper(submission_id=submission_id, title=title, authors=authors,
-                 track_name="Track", section_name="Section", paper_type="Type")
+from make_fixtures import make_paper
 
 
 def contact_last_names(paper):
@@ -147,6 +144,64 @@ def test_paper_records_how_the_contact_author_was_chosen(authors, priority):
     paper = make_paper(authors)
     assert paper.contact_priority == priority
     assert paper.contact_author is paper.corresponding_authors[0]
+
+
+def test_contact_author_choice_survives_revalidation_in_a_track():
+    paper = make_paper([
+        Author(first_name="A", last_name="First"),
+        Author(first_name="B", last_name="Second", email="b@example.com", is_corresponding=True),
+        Author(first_name="C", last_name="Third", email="c@example.com", is_corresponding=True),
+    ])
+    track = Track(original_name="T", section_name="T", papers=[paper])   # runs the validator again
+    assert track.papers[0] is paper
+    assert [a.last_name for a in paper.marked_corresponding] == ["Second", "Third"]
+    assert (paper.contact_priority, contact_last_names(paper)) == (1, ["Second"])
+
+    unmarked = make_paper([Author(first_name="A", last_name="First", email="a@example.com")])
+    Track(original_name="T", section_name="T", papers=[unmarked])
+    assert unmarked.contact_priority == 2 and unmarked.marked_corresponding == []
+
+
+def test_priority_0_the_submitter_among_the_marked_authors():
+    authors = [
+        Author(first_name="A", last_name="First", email="a@example.com", is_corresponding=True, person_id=1),
+        Author(first_name="B", last_name="Second", email="b@example.com", is_corresponding=True, person_id=2),
+    ]
+    paper = make_paper(authors, submitter_person_id=2)
+    assert (paper.contact_priority, contact_last_names(paper)) == (0, ["Second"])
+    assert paper.submitter is authors[1] and paper.marked_corresponding == authors
+    Track(original_name="T", section_name="T", papers=[paper])                 # runs the validator again
+    assert (paper.contact_priority, contact_last_names(paper)) == (0, ["Second"])
+    assert paper.marked_corresponding == authors
+
+
+def test_priority_0_prefers_a_marked_acm_open_author_to_a_submitter_who_is_not_at_one():
+    def choice(submitter, *members, marked=(), no_email=(), acm_type="short paper"):
+        authors = [Author(first_name="A", last_name=f"Author{n}", person_id=n, acm_open_member="M" if n in members else "",
+                          email=None if n in no_email else f"a{n}@example.com", is_corresponding=n in marked)
+                   for n in (1, 2, 3)]
+        paper = make_paper(authors, submitter_person_id=submitter, acm_type=acm_type)
+        Track(original_name="T", section_name="T", papers=[paper])             # runs the validator again
+        assert paper.contact_is_submitter == (paper.contact_author.person_id == submitter)
+        return paper.contact_priority, paper.contact_author.person_id
+
+    assert choice(3, 1, 2, 3, marked=(1, 2, 3)) == (0, 3)       # the submitter is at a member institution
+    assert choice(1, 2, 3, marked=(1, 3)) == (0, 3)             # not at one: the first marked author who is
+    assert choice(1, 2, marked=(1, 3)) == (0, 1)                # never an author without the mark
+    assert choice(2, marked=(1, 2)) == (0, 2)                   # nobody is at one: the submitter
+    assert choice(1, 2, marked=(1, 2), acm_type="demonstration") == (0, 1)     # no APC: the submitter
+    assert choice(1, 1, marked=(2, 3)) == (1, 2)                # a submitter without the mark: a marked author
+    assert choice(2) == (0, 2)                                  # nobody is marked: the submitter
+    assert choice(2, marked=(1,), no_email=(1,)) == (0, 2)      # no marked author has an email: the submitter
+
+
+def test_a_submitter_without_email_or_not_an_author_falls_back_to_the_marked_author():
+    for submitter in (1, 99):
+        paper = make_paper([
+            Author(first_name="A", last_name="First", person_id=1),
+            Author(first_name="B", last_name="Second", email="b@example.com", is_corresponding=True, person_id=2),
+        ], submitter_person_id=submitter)
+        assert (paper.contact_priority, contact_last_names(paper)) == (1, ["Second"])
 
 
 def test_paper_keeps_the_authors_marked_corresponding():
