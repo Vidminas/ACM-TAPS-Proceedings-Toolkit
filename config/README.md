@@ -147,9 +147,9 @@ If a division of a company is not an independent research organization, use the 
 Sometimes an author gives **two or more different top-level organizations**. Examples are a university and a company, or a university and an independent research institute. Keep all of them. Put ` & ` (an ampersand with one space on each side) between them.
 
 - `"university of stavanger and google deepmind"` → `"University of Stavanger & Google DeepMind"`
-- `"inesc tec and faculty of engineering, university of porto"` → `"INESC TEC & Universidade do Porto"`
+- `"example research and faculty of engineering, university of riverton"` → `"Example Research & University of Riverton"`
 
-This rule also applies to three organizations: `"University of Kassel & hessian.AI & ScaDS.AI"`.
+This rule also applies to three organizations: `"University of Riverton & Example Research & Examplesoft"`.
 
 ---
 
