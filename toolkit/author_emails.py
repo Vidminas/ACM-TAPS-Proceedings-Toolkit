@@ -24,7 +24,7 @@ Each email has an HTML version and a plain text version.
 To send them:
 
 - write_eml_drafts: one draft (.eml) per paper, to the contact author with the
-  co-authors in Cc, to open and send from any mail client.
+  co-authors and proceedings email in Cc, to open and send from any mail client.
 - write_email_preview: one HTML page with all the emails, to check them before
   sending, with a link to each draft.
 - send_author_emails: sends them through an SMTP server, from an address that
@@ -39,6 +39,7 @@ Usage:
     write_email_preview(emails, "out/author-emails.html", "out/drafts")
 """
 
+import base64
 import csv
 import os
 import re
@@ -359,7 +360,7 @@ def _email_blocks(paper: Paper, config: ConferenceConfig, items: List[str], *, h
               + "Check your inbox regularly, including the spam or junk folder, for emails from ACM, TAPS and us."),
     ]
     if items:
-        blocks += [("p", "Correct or confirm these points for your paper:"), ("ol", items)]
+        blocks += [("p", "**Correct or confirm these points for your paper:**"), ("ol", items)]
 
     blocks.append(heading("Now: prepare the camera-ready version of your paper"))
     todo = []
@@ -396,7 +397,7 @@ def _email_blocks(paper: Paper, config: ConferenceConfig, items: List[str], *, h
         heading(f"By {taps_by} (AoE): upload the camera-ready version to TAPS"),
         ("p", "After submitting the eRights form, you will get an email from TAPS with instructions to upload your source files (from "
               "tapsadmin@aptaracorp.awsapps.com: add it to your safe senders). Use the ACM template and follow the "
-              f"[workflow from step 3]({TAPS_WORKFLOW_URL}) and the [TAPS guide]({TAPS_GUIDE_URL})."),
+              f"[TAPS workflow]({TAPS_WORKFLOW_URL}) and the [TAPS guide]({TAPS_GUIDE_URL})."),
         ("p", "TAPS will email you the PDF and HTML versions of your paper, or a list of problems. Check them, "
               f"correct any problems and upload again before {taps_by}. Your paper will be in the proceedings only "
               "once TAPS has accepted it."),
@@ -534,7 +535,8 @@ def author_emails(
         screenshots_dir: the folder with the files of SCREENSHOTS, to show them in the FAQ (None: no screenshots)
 
     Returns:
-        List of dicts with paper_id, contact_name, contact_email, to, cc, cc_count, paper_type, title, items
+        List of dicts with paper_id, contact_name, contact_email, to, cc (co-authors and proceedings email),
+        cc_count, paper_type, title, items
         (what the authors must correct or confirm), apc (whether the email explains the APC), subject, body
         (the whole text), html (the whole email as an HTML <div>) and images ({Content-ID: file} of the
         screenshots in html)
@@ -558,7 +560,7 @@ def author_emails(
                 "contact_name": contact.full_name,
                 "contact_email": contact.email or "",
                 "to": _address(contact) if contact.has_email else "",
-                "cc": ", ".join(_address(a) for a in co_authors),
+                "cc": _merge_cc(", ".join(_address(a) for a in co_authors), help_email),
                 "cc_count": len(co_authors),
                 "paper_type": paper.paper_type,
                 "title": paper.title,
@@ -573,16 +575,28 @@ def author_emails(
     return emails
 
 
+def _merge_cc(email_cc: Optional[str], cc: Optional[str]) -> str:
+    """Combine Cc addresses while removing exact duplicates."""
+    addresses = []
+    for value in (email_cc, cc):
+        if value:
+            for address in (part.strip() for part in value.split(",")):
+                if address and address.lower() not in {item.lower() for item in addresses}:
+                    addresses.append(address)
+    return ", ".join(addresses)
+
+
 def email_message(email: Dict[str, str], sender: Optional[str] = None, reply_to: Optional[str] = None,
-                  bcc: Optional[str] = None) -> EmailMessage:
+                  bcc: Optional[str] = None, cc: Optional[str] = None) -> EmailMessage:
     """The email as a message, in HTML and plain text, to the contact author with the co-authors in Cc."""
     message = EmailMessage()
     if sender:
         message["From"] = sender
     if email["to"]:  # empty if the contact author has no email
         message["To"] = email["to"]
-    if email["cc"]:
-        message["Cc"] = email["cc"]
+    cc_value = _merge_cc(email.get("cc"), cc)
+    if cc_value:
+        message["Cc"] = cc_value
     if bcc:
         message["Bcc"] = bcc
     if reply_to:
@@ -594,6 +608,10 @@ def email_message(email: Dict[str, str], sender: Optional[str] = None, reply_to:
     for name, path in email["images"].items():  # inside the email, so mail clients show them without a download
         html_part.add_related(path.read_bytes(), "image", path.suffix.lstrip("."), cid=f"<{name}>",
                               filename=path.name, disposition="inline")
+    html_leaf = html_part.get_payload()[0] if html_part.is_multipart() else html_part
+    del html_leaf["Content-Transfer-Encoding"]
+    html_leaf.set_payload(base64.encodebytes(_html_document(email).encode("utf-8")).decode("ascii"))
+    html_leaf["Content-Transfer-Encoding"] = "base64"
     return message
 
 
@@ -601,17 +619,18 @@ def _draft_name(email: Dict[str, Any]) -> str:
     return f"paper-{email['paper_id']}.eml"
 
 
-def write_eml_drafts(emails: List[Dict[str, str]], out_dir: Union[str, Path], sender: Optional[str] = None
-                     ) -> List[Path]:
+def write_eml_drafts(emails: List[Dict[str, str]], out_dir: Union[str, Path], sender: Optional[str] = None,
+                     cc: Optional[str] = None) -> List[Path]:
     """
     One draft email (.eml) per paper, to the contact author with the co-authors
-    in Cc. Open a draft in a mail client (Outlook, Thunderbird, Apple Mail and others), check it, and send it.
+    and optional cc address in Cc. Open a draft in a mail client (Outlook, Thunderbird,
+    Apple Mail and others), check it, and send it.
     """
     out_dir = Path(out_dir)
     out_dir.mkdir(parents=True, exist_ok=True)
     paths = []
     for email in emails:
-        message = email_message(email, sender)
+        message = email_message(email, sender, cc=cc)
         message["X-Unsent"] = "1"  # mail clients open the file as a draft to send, not as a received email
         path = out_dir / _draft_name(email)
         path.write_bytes(bytes(message))
@@ -619,8 +638,8 @@ def write_eml_drafts(emails: List[Dict[str, str]], out_dir: Union[str, Path], se
     return paths
 
 
-def write_email_preview(emails: List[Dict[str, str]], path: Union[str, Path], drafts_dir: Union[str, Path, None] = None
-                        ) -> Path:
+def write_email_preview(emails: List[Dict[str, str]], path: Union[str, Path], drafts_dir: Union[str, Path, None] = None,
+                        cc: Optional[str] = None) -> Path:
     """
     One HTML page with all the emails, to read and check them in a browser
     before sending: a list of the papers, then each email with its To, Cc,
@@ -657,7 +676,8 @@ def write_email_preview(emails: List[Dict[str, str]], path: Union[str, Path], dr
     sections = "\n".join(
         f'<section id="paper-{escape(e["paper_id"])}">'
         f'<h2>Paper #{escape(e["paper_id"])}: {escape(e["title"])}</h2>'
-        f'<p class="headers"><b>To:</b> {escape(e["to"]) or "<b>(no email)</b>"}<br><b>Cc:</b> {escape(e["cc"]) or "(nobody)"}<br>'
+        f'<p class="headers"><b>To:</b> {escape(e["to"]) or "<b>(no email)</b>"}<br><b>Cc:</b> '
+        f'{escape(_merge_cc(e["cc"], cc)) or "(nobody)"}<br>'
         f'<b>Subject:</b> {escape(e["subject"])}</p>'
         f'<p class="links"><a href="#top">back to the list</a>{draft_link(e)}</p>'
         f'<div class="email">{html(e)}</div>'

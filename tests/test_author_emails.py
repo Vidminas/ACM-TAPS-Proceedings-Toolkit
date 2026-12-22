@@ -54,7 +54,7 @@ def test_emails_adapt_to_the_paper_type_and_list_the_actions(tmp_path):
 
     full = emails[1]
     assert full["to"] == "Bo Kim <kim@x.org>"                       # the marked author at ACM Open
-    assert full["cc"] == "Ann Lee <lee@x.org>, Cy Tan <tan@x.org>"
+    assert full["cc"] == "Ann Lee <lee@x.org>, Cy Tan <tan@x.org>, proceedings@example.org"
     assert "published as a Full Paper" in full["body"] and "ACM article type" not in full["body"]
     assert ("You are the corresponding author of this paper, because several authors are marked as corresponding "
             "in EasyChair (Ann Lee, Bo Kim), and you are the first of them at an ACM Open institution (Member University).") in step(full, 1)
@@ -167,21 +167,45 @@ def test_drafts_carry_the_co_authors_in_cc_and_the_preview_lists_every_email(tmp
     ])
     drafts = write_eml_drafts(list(emails.values()), tmp_path / "drafts")
     first = parse(drafts[0].read_bytes(), policy=default)
-    assert (first["To"], first["Cc"], first["X-Unsent"]) == ("Ann Lee <lee@x.org>", "Bo Kim <kim@x.org>", "1")
+    assert (first["To"], first["Cc"], first["X-Unsent"]) == (
+        "Ann Lee <lee@x.org>", "Bo Kim <kim@x.org>, proceedings@example.org", "1")
     text = first.get_body(("plain",)).get_content()
     html = first.get_body(("html",)).get_content()
     assert "1. Paper type: your paper will be published as a Short Paper" in text     # every paper gets this check
     assert "\n\n\n" not in text
+    assert "<strong>How do I check and approve the result?</strong>" in html
     assert "<strong>12 January 2027</strong>" in html and '<a href="mailto:rightsreview@acm.org">' in html
     assert "<td>Ann Lee <strong>(corresponding author)</strong></td>" in html.replace(f" {CELL}", "")
-    assert parse(drafts[1].read_bytes(), policy=default)["Cc"] is None     # a single author: nobody in Cc
+    assert parse(drafts[1].read_bytes(), policy=default)["Cc"] == "proceedings@example.org"
 
-    page = write_email_preview(list(emails.values()), tmp_path / "emails.html", tmp_path / "drafts").read_text()
+    page = write_email_preview(list(emails.values()), tmp_path / "emails.html", tmp_path / "drafts").read_text(
+        encoding="utf-8")
     assert page.count("<section") == 2 and "paper-1.eml" in page and "Bo Kim &lt;kim@x.org&gt;" in page
+    assert "proceedings@example.org" in page
     assert 'href="drafts/paper-1.eml"' in page and "file:" not in page              # relative: the folder can move
     (tmp_path / "page").mkdir()
     other = write_email_preview(list(emails.values()), tmp_path / "page" / "emails.html", tmp_path / "drafts")
-    assert 'href="../drafts/paper-1.eml"' in other.read_text()
+    assert 'href="../drafts/paper-1.eml"' in other.read_text(encoding="utf-8")
+
+
+def test_email_html_preserves_non_ascii_affiliation_characters():
+    from email import message_from_bytes
+    from email.policy import default
+    from toolkit.author_emails import email_message
+
+    affiliation = "Example Place \u2013 Fable University"
+    email = {
+        "to": "author@example.org",
+        "cc": "",
+        "subject": "Test",
+        "body": affiliation,
+        "html": f"<p>{affiliation}</p>",
+        "images": {},
+    }
+
+    message = message_from_bytes(email_message(email).as_bytes(), policy=default)
+    assert affiliation in message.get_body(("plain",)).get_content()
+    assert affiliation in message.get_body(("html",)).get_content()
 
 
 class FakeSMTP:
@@ -254,7 +278,8 @@ def test_sending_uses_tls_logs_each_email_and_does_not_send_twice(tmp_path, monk
     assert server.tls and server.login_args == ("me", "secret")
     message = server.sent[0]
     assert (message["From"], message["To"], message["Cc"], message["Reply-To"]) == (
-        "Chairs <chairs@example.org>", "Ann Lee <lee@x.org>", "Bo Kim <kim@x.org>", "chairs@example.org")
+        "Chairs <chairs@example.org>", "Ann Lee <lee@x.org>",
+        "Bo Kim <kim@x.org>, proceedings@example.org", "chairs@example.org")
     assert message["Message-ID"].endswith("@example.org>")
 
     result = send_author_emails(emails, **send)                 # a second run sends only the rest
@@ -282,7 +307,7 @@ def test_names_with_special_characters_are_quoted(tmp_path):
         row(1, "J.", "Smith", "Member University", corresponding=True), row(1, "Ann", "Lee, Jr", "Other University",
                                                                             email="lee@x.org")])
     assert emails[1]["to"] == '"J. Smith" <smith@x.org>'
-    assert emails[1]["cc"] == '"Ann Lee, Jr" <lee@x.org>'
+    assert emails[1]["cc"] == '"Ann Lee, Jr" <lee@x.org>, proceedings@example.org'
 
 
 def test_several_affiliations_say_which_institution_is_acm_open(tmp_path):
